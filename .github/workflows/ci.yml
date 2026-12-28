@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-          cache: true
+          cache: false
       - name: go vet
         run: go vet ./...
       - name: test -race
@@ -23,6 +23,13 @@ jobs:
         env:
           GOEXPERIMENT: simd
         run: go test -count=1 ./...
+      - name: test -tags bufpoison
+        run: go test -tags bufpoison -count=1 ./bufpoison
+      - name: fuzz smoke
+        run: |
+          go test -run=^$ -fuzz=FuzzFlatMapModel -fuzztime=2s ./flatmap
+          go test -run=^$ -fuzz=FuzzOrderedKeyRoundTrip -fuzztime=2s ./orderedkey
+          go test -run=^$ -fuzz=FuzzBitmapOps -fuzztime=2s ./bitmap
 
   cross-build:
     runs-on: ubuntu-latest
@@ -31,7 +38,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-          cache: true
+          cache: false
       - name: Cross-compile matrix
         run: |
           GOOS=linux GOARCH=amd64 GOEXPERIMENT=simd go build ./...

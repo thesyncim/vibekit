@@ -1,0 +1,65 @@
+# Testing & Benchmarks
+
+Requires Go 1.27 or newer.
+
+## Standard Verification
+
+```bash
+go vet ./...
+go test -race -count=1 ./...
+GOEXPERIMENT=simd go test -count=1 ./...
+go test -tags bufpoison -count=1 ./bufpoison
+```
+
+Runnable `Example*` doc tests are included in `bitmap`, `bytemap`, `crc32c`, `delta`, `filterset`, `flatmap`, `orderedkey`, and `textscan`, and execute as part of `go test ./...`.
+
+## Fuzz Targets
+
+| Package | Target | Properties Verified |
+| --- | --- | --- |
+| `bitmap` | `FuzzBitmapOps` | VBM1 marshal/unmarshal round-trip, `AndInto` vs set intersection oracle, fail-closed decode of arbitrary bytes |
+| `filterset` | `FuzzFilterSetSIMD` | SIMD/scalar parity across word lengths and operations |
+| `flatmap` | `FuzzFlatMapModel` | Differential model test of `Table[uint64, uint64]` against Go `map[uint64]uint64` (including key `0`, `PutIfAbsent`, `DeleteGet`, `Reserve`, `Reset`) |
+| `orderedkey` | `FuzzDecodeKey` | Fail-closed decoding of arbitrary byte slices |
+| `orderedkey` | `FuzzSmallInteger` | `SmallInteger` parity with decimal encoding |
+| `orderedkey` | `FuzzOrderedKeyRoundTrip` | String and number round-trips in both `Ascending` and `Descending` directions, `AppendInt64Ascending`, `AscendingNumberEnd`, and fail-closed decoding |
+
+Run short smoke passes:
+
+```bash
+go test -run=^$ -fuzz=FuzzFlatMapModel -fuzztime=2s ./flatmap
+go test -run=^$ -fuzz=FuzzOrderedKeyRoundTrip -fuzztime=2s ./orderedkey
+go test -run=^$ -fuzz=FuzzBitmapOps -fuzztime=2s ./bitmap
+go test -run=^$ -fuzz=FuzzFilterSetSIMD -fuzztime=2s ./filterset
+go test -run=^$ -fuzz=FuzzDecodeKey -fuzztime=2s ./orderedkey
+go test -run=^$ -fuzz=FuzzSmallInteger -fuzztime=2s ./orderedkey
+```
+
+## Benchmarks
+
+```bash
+GOEXPERIMENT=simd go test -run=^$ -bench=. -benchmem ./...
+```
+
+Targeted suite matching the summary table in the root [README](../README.md):
+
+```bash
+GOEXPERIMENT=simd go test -run=^$ \
+  -bench='^(BenchmarkFlatmapVsGoMap|BenchmarkBytemapVsGoMap|BenchmarkBytesTableVsGoMap|BenchmarkDense|BenchmarkMVCCBitset1MScan|BenchmarkFilterSetSIMD|BenchmarkEncodeInteger|BenchmarkDecodeInteger|BenchmarkEncodeStringShort|BenchmarkEncodeComposite3)$' \
+  -benchmem -benchtime=250ms \
+  ./flatmap ./bytemap ./bitmap ./delta ./filterset ./orderedkey
+```
+
+## Cross-Compilation Matrix
+
+```bash
+GOOS=linux GOARCH=amd64 GOEXPERIMENT=simd go build ./...
+GOOS=linux GOARCH=arm64 go build ./...
+GOOS=linux GOARCH=386 go build ./...
+GOOS=windows GOARCH=386 go build ./...
+GOOS=windows GOARCH=amd64 go build ./...
+```
+
+## CI
+
+[`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs `go vet ./...`, `go test -race -count=1 ./...`, `GOEXPERIMENT=simd go test -count=1 ./...`, `go test -tags bufpoison -count=1 ./bufpoison`, 2-second fuzz smoke runs for `FuzzFlatMapModel`, `FuzzOrderedKeyRoundTrip`, and `FuzzBitmapOps`, and the cross-compilation matrix above on every push and pull request.
