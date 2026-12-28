@@ -1,0 +1,76 @@
+# Architecture
+
+`vibekit` contains 11 pure-Go leaf packages targeting Go 1.27 with three strict module invariants:
+
+1. **Zero cgo**: no cgo imports anywhere in the module.
+2. **Zero `unsafe`**: no `unsafe` imports in production or test code.
+3. **Zero external dependencies**: `go.mod` requires only the Go standard library (`go 1.27`).
+
+## Package Dependency Graph
+
+```text
+orderedkey ──► fastconv
+bitmap     ──► crc32c
+delta      ──► crc32c
+```
+
+`bufpoison`, `bytemap`, `cores`, `crc32c`, `fastconv`, `filterset`, `flatmap`, and `textscan` have zero internal package dependencies.
+
+Off-heap memory management is intentionally out of scope (`github.com/thesyncim/vibemem`). `bytemap` exposes the minimal `ArenaBackend` and `ArenaRegion` interfaces so callers can plug in off-heap or tracked heap arenas without introducing a dependency.
+
+## Memory Layouts & Zero-GC Design
+
+| Package | Primary Structure | Layout & Pointer-Scan Profile |
+| --- | --- | --- |
+| `bitmap` | `Bitmap`, `Arena` | 64K-doc (`ChunkSize = 65536`, `ChunkWords = 1024`) adaptive containers: `ChunkArray` (`uint16` sorted IDs up to `MaxArrayCard = 4096`), `ChunkBitmap` (1,024-word / 8 KiB dense bitset), `ChunkRun` (packed `uint32(start) \| uint32(end-start)<<16` ranges). Scalar `ChunkMeta` descriptors live in flat slabs with zero GC pointers. |
+| `bytemap` | `Table[V]`, `BytesTable`, `Set`, `OrderedSlab` | 8-way carry-free SWAR hash groups co-locating an 8-byte control word with 8 compact entries (`off uint32`, `len uint32`). Keys (and values in `BytesTable`) live in contiguous `[]byte` arenas addressed by `uint32` offsets (4 GiB - 1 limit, `ErrArenaOverflow`). Eliminates `string([]byte)` allocations and GC pointer scans over keys. |
+| `delta` | `MVCCBitset` | Clean leaves store 1 `allVisible` bit per `MVBLeafRows = 4096` rows (0.000244 bits/row). Only dirty leaves allocate compact 64-row block masks and undo delta chains. `AdvanceHorizon(oldestActiveTS)` reclaims obsolete deltas inline without background goroutines. All hot slices are pointer-free. |
+| `filterset` | `FilterSet` | Flat `[]uint64` dense-ordinal bitset with O(1) cached popcount. Trailing bits beyond `MaxOrd()` are always maintained as zero so word-level scans, equality, and popcounts avoid per-probe masking. |
+| `flatmap` | `Table[K, V]`, `Set[K]`, `SmallSet[K]` | Power-of-two open-addressed tables with tombstone-free backward-shift deletion. `Table` pairs a flat entry slice with an occupancy bitset (skipping 64 empty slots per word during `Range`). `Set` uses zero-sentinel probing plus `hasZero`. `SmallSet` holds 8 elements inline with zero heap allocation and spills to `Set` on the 9th distinct insert. |
+| `orderedkey` | Append-style encoder / decoder | Canonical base-100 packed mantissa digits (`00..99` mapped to `1..100` with `0x00` terminator for positive ascending; bitwise-complemented `254..155` with `0xFF` terminator for negative). Strings terminate with `0x00 0x00` and escape embedded `0x00` as `0x00 0xFF`. Finite JSON numbers never pass through `float64`. |
+
+## Wire Framing & Fail-Closed Validation
+
+- `bitmap`: **VBM1** binary format (`MarshalAppend` / `Unmarshal` / `UnmarshalInto`), authenticated with Castagnoli CRC-32C via `crc32c`. Any truncation, overflow, or checksum mismatch returns `ErrCorrupt` and resets `dst` on `UnmarshalInto`.
+- `delta`: **MVB1** binary format (`MagicMVB1 = 0x3142564d`, `MarshalInto` / `OpenMVCCBitset`), authenticated with Castagnoli CRC-32C via `crc32c`. Corruption returns `ErrCorruptMVB1`.
+- `orderedkey`: `DecodeComponent` and `AscendingNumberEnd` reject truncated, non-canonical, and malformed frames without panicking or reading out of bounds.
+
+## Go 1.27 SIMD Acceleration (`simd/archsimd`)
+
+Four packages ship optional Go 1.27 SIMD kernels selected strictly at compile time via build tags and guarded at runtime on `amd64` with `archsimd.X86.AVX2()`:
+
+- `amd64`: `//go:build go1.27 && !go1.28 && goexperiment.simd && amd64`
+- `arm64`: `//go:build go1.27 && !go1.28 && goexperiment.simd && arm64`
+- Fallback: `//go:build !(go1.27 && !go1.28 && goexperiment.simd && (arm64 || amd64))`
+
+| Package | Accelerated Kernels | Dispatch Mechanism | `amd64` AVX2 Cleanup |
+| --- | --- | --- | --- |
+| `bitmap` | `andAny`, `andNot`, `orWords` | Build-tagged package functions | `archsimd.ClearAVXUpperBits()` on exit |
+| `delta` | `sumVisible` (clean-leaf `ScanSum`) | Build-tagged package function | `archsimd.ClearAVXUpperBits()` on exit |
+| `filterset` | `andWords`, `orWordsCommon`, `andNotCommon`, `popcountWords`, `anyNonZero`, `equalWords` | `init()` installs `AVX2` or `NEON` function pointers (`simd_dispatch_simd.go`) | `archsimd.ClearAVXUpperBits()` on exit |
+| `textscan` | `FindJSONEscape`, `FindEither`, `FindNonASCII` | Build-tagged exported functions | `archsimd.ClearAVXUpperBits()` on exit |
+
+Every `amd64` AVX2 kernel calls `archsimd.ClearAVXUpperBits()` before returning (including early returns) to eliminate AVX-to-SSE transition penalties when executing alongside scalar Go code.
+
+## Buffer Poisoning (`bufpoison`)
+
+`bufpoison.Fill(b)` overwrites `b[:cap(b)]` with `Pattern = 0xDB` (invalid UTF-8, invalid JSON, unlikely valid length) when `Enabled` is `true`:
+
+- `race || bufpoison` (`enabled.go`): `Enabled = true`.
+- `!race && !bufpoison` (`disabled.go`): `Enabled = false` (`Fill` compiles to a no-op).
+
+## Concurrency Contracts
+
+| Package | Contract |
+| --- | --- |
+| `bitmap` | Immutable `Bitmap` / `Arena` values are safe for concurrent reads; caller-owned `Scratch` and mutation targets are single-goroutine. |
+| `bufpoison` | Stateless (`Fill` mutates only the passed slice). |
+| `bytemap` | Not safe for concurrent use (`Table`, `BytesTable`, `Set`, `OrderedSlab`). Slices returned by `Get`/`KeyAt`/`Iterate` alias internal arenas until mutation that overwrites, compacts, grows, resets, or closes the container. |
+| `cores` | Safe for concurrent use; `Reserve` coordinates process-wide `GOMAXPROCS` adjustments via its returned `release` function. |
+| `crc32c` | Safe for concurrent use (`Table` is initialized once at package init). |
+| `delta` | Concurrent read-only snapshots (`Read`, `ScanSum`) are safe while no writer mutates the bitset; mutations (`Update`, `Delete`, `AdvanceHorizon`) require external synchronization. |
+| `fastconv` | Pure stateless functions; safe for concurrent use. |
+| `filterset` | Safe for concurrent read-only access once populated; callers must not mutate concurrently with reads. A `nil` `*FilterSet` is valid for reads and represents an empty set. |
+| `flatmap` | Not safe for concurrent use. Zero value of `Table`, `Set`, and `SmallSet` is ready for use. |
+| `orderedkey` | Pure append-style encoders/decoders; safe for concurrent use with distinct destination buffers. |
+| `textscan` | Pure read-only scanners and byte helpers; safe for concurrent use. |

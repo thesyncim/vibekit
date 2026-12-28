@@ -1,10 +1,10 @@
 # vibekit
 
-Zero-cgo, zero-dependency Go 1.27 data-structure and scanning primitives extracted from [VibeDB](https://github.com/thesyncim/vibedb).
+Zero-cgo, zero-`unsafe`, zero-dependency Go 1.27 data-structure, codec, and scanning primitives extracted from [VibeDB](https://github.com/thesyncim/vibedb).
 
 - **Zero cgo**, **zero `unsafe`**, **zero external dependencies** (standard library only).
-- **Go 1.27 SIMD**: optional `GOEXPERIMENT=simd` acceleration via `simd/archsimd` on `amd64` and `arm64`, with pure-Go fallbacks everywhere else. On `amd64`, SIMD kernels call `archsimd.ClearAVXUpperBits()` on exit to avoid AVX/SSE transition penalties.
-- **Zero-GC hot paths**: pointer-free flat hash tables, SWAR byte-keyed arenas, bitsets, ordered key codecs, and zero-allocation numeric/text helpers.
+- **Go 1.27 SIMD**: optional `GOEXPERIMENT=simd` acceleration via `simd/archsimd` on `amd64` (AVX2, exiting via `archsimd.ClearAVXUpperBits()`) and `arm64` (NEON), with pure-Go fallbacks everywhere else.
+- **Zero-GC hot paths**: pointer-free flat hash tables, SWAR byte-keyed arenas, adaptive bitmaps, MVCC visibility bitsets, ordered key codecs, and zero-allocation numeric/text helpers.
 
 ## Install
 
@@ -14,21 +14,55 @@ go get github.com/thesyncim/vibekit@v0.1.0
 
 Requires Go 1.27 or newer.
 
+## Documentation
+
+- [Documentation Index](docs/README.md)
+- [Architecture](docs/architecture.md) — memory layouts, SIMD dispatch, `ClearAVXUpperBits()`, concurrency contracts
+- [API Reference](docs/api.md) — exported surface across all 11 packages
+- [Testing & Benchmarks](docs/testing.md) — `-race`, `-tags bufpoison`, `GOEXPERIMENT=simd`, fuzz targets, cross-builds
+
 ## Packages
 
 | Package | Description | SIMD (`GOEXPERIMENT=simd`) |
 | --- | --- | --- |
-| `bitmap` | Pointer-free 64K-doc adaptive container bitmap with CRC-32C codec and dense ops | `amd64`, `arm64` |
-| `bufpoison` | Optional buffer-poisoning helper enabled under `-race` or `-tags bufpoison` | — |
-| `bytemap` | Pointer-free 8-way SWAR hash table, `BytesTable`, `Set`, and `OrderedSlab` keyed by `[]byte`, with optional pluggable `ArenaBackend`/`ArenaRegion` | — |
-| `cores` | Processor count helpers for partitioning parallel work | — |
-| `crc32c` | Shared Castagnoli CRC-32C table and checksum helpers | — |
-| `delta` | MVCC bitset with CRC-32C framing and int64/uint64 slice sum kernels | `amd64`, `arm64` |
-| `fastconv` | Zero-allocation numeric formatting/parsing, calendar, and SWAR byte-scanning helpers (used by `orderedkey`) | — |
-| `filterset` | Flat, dense-ordinal `uint64` bitset with O(1) operations | `amd64`, `arm64` |
-| `flatmap` | Pure-Go, zero-unsafe open-addressed hash table, set, and small set | — |
-| `orderedkey` | Order-preserving byte encoding/decoding for typed JSON scalars | — |
-| `textscan` | Read-only byte scanners, escape handling, and ASCII primitives | `amd64`, `arm64` |
+| [`bitmap`](docs/api.md#bitmap) | Pointer-free 64K-doc adaptive Array/Run/Bitmap container with VBM1 CRC-32C codec and dense ops | `amd64`, `arm64` |
+| [`bufpoison`](docs/api.md#bufpoison) | Optional buffer-poisoning helper (`Pattern = 0xDB`) enabled under `-race` or `-tags bufpoison` | — |
+| [`bytemap`](docs/api.md#bytemap) | Pointer-free 8-way SWAR hash table, `BytesTable`, `Set`, and `OrderedSlab` keyed by `[]byte`, with pluggable `ArenaBackend`/`ArenaRegion` | — |
+| [`cores`](docs/api.md#cores) | Processor count helpers for partitioning parallel work and reserving event-loop procs | — |
+| [`crc32c`](docs/api.md#crc32c) | Shared Castagnoli CRC-32C table and checksum helpers | — |
+| [`delta`](docs/api.md#delta) | Sparse MVCC visibility-delta bitset with MVB1 CRC-32C framing and clean-leaf `ScanSum` kernel | `amd64`, `arm64` |
+| [`fastconv`](docs/api.md#fastconv) | Zero-allocation numeric formatting/parsing, calendar, and SWAR byte-scanning helpers (used by `orderedkey`) | — |
+| [`filterset`](docs/api.md#filterset) | Flat, dense-ordinal `uint64` bitset with O(1) cached popcount and word-level window probes | `amd64`, `arm64` |
+| [`flatmap`](docs/api.md#flatmap) | Pure-Go, zero-`unsafe` open-addressed integer hash table, set, and inline 8-element `SmallSet` | — |
+| [`orderedkey`](docs/api.md#orderedkey) | Order-preserving byte encoding/decoding for typed JSON scalars with fail-closed decode | — |
+| [`textscan`](docs/api.md#textscan) | Read-only byte scanners, escape handling, and ASCII primitives | `amd64`, `arm64` |
+
+## Benchmarks
+
+Measured on **Apple M4 Max** (`darwin/arm64`, `go1.27.0`, `GOEXPERIMENT=simd`, `-benchtime=250ms`, `-benchmem`). Reproduce with the command in [docs/testing.md](docs/testing.md#benchmarks).
+
+| Benchmark | `vibekit` | Baseline | Allocs (`vibekit` vs baseline) |
+| --- | --- | --- | --- |
+| `flatmap` N4096 `GetHit` vs Go map | `2.520 ns/op` | `4.789 ns/op` | `0 B/op, 0 allocs` vs `0 B/op, 0 allocs` |
+| `flatmap` N4096 `Range` vs Go map | `2,345 ns/op` | `32,215 ns/op` | `0 B/op, 0 allocs` vs `0 B/op, 0 allocs` |
+| `flatmap` N16384 `GetHit` vs Go map | `4.996 ns/op` | `15.93 ns/op` | `0 B/op, 0 allocs` vs `0 B/op, 0 allocs` |
+| `flatmap` N16384 `Range` vs Go map | `11,083 ns/op` | `114,529 ns/op` | `0 B/op, 0 allocs` vs `0 B/op, 0 allocs` |
+| `bytemap` `BytesTable/Put` vs Go `map[string]string` | `21,480 ns/op` | `34,503 ns/op` | `5 B/op, 0 allocs` vs `131,153 B/op, 2,053 allocs` |
+| `bytemap` `BytesTable/ResetReuse` vs Go map | `25,769 ns/op` | `34,506 ns/op` | `0 B/op, 0 allocs` vs `49,152 B/op, 2,048 allocs` |
+| `bytemap` N4096 `TableU64/PutUpdate` vs Go map (`[]byte`) | `35.05 ns/op` | `73.61 ns/op` | `0 B/op, 0 allocs` vs `24 B/op, 1 alloc` |
+| `bytemap` N4096 `TableU64/ResetAndRefill` vs Go map (`[]byte`) | `82,696 ns/op` | `201,434 ns/op` | `0 B/op, 0 allocs` vs `98,306 B/op, 4,096 allocs` |
+| `bitmap` `Dense/AndAny` (1,024 words) | `1,020 ns/op` | — | `0 B/op, 0 allocs` |
+| `bitmap` `Dense/AndNot` (1,024 words) | `1,045 ns/op` | — | `0 B/op, 0 allocs` |
+| `bitmap` `Dense/Or` (1,024 words) | `1,167 ns/op` | — | `0 B/op, 0 allocs` |
+| `delta` `MVB1_ScanSum_1M_1pct_dirty` vs 24B/row header | `1,261,751 ns/op` (`32 hdr-B`, `5,728 tot-mvcc-B`) | `6,267,618 ns/op` (`24,000,000 hdr-B`) | `0 B/op, 0 allocs` vs `0 B/op, 0 allocs` |
+| `filterset` `and_1M` SIMD vs scalar | `11,775 ns/op` (`22,263 MB/s`) | `38,229 ns/op` (`6,857 MB/s`) | `0 B/op, 0 allocs` vs `0 B/op, 0 allocs` |
+| `filterset` `or_1M` SIMD vs scalar | `5,816 ns/op` (`45,076 MB/s`) | `27,855 ns/op` (`9,411 MB/s`) | `0 B/op, 0 allocs` vs `0 B/op, 0 allocs` |
+| `filterset` `equal_1M` SIMD vs scalar | `2,070 ns/op` (`126,620 MB/s`) | `6,756 ns/op` (`38,804 MB/s`) | `0 B/op, 0 allocs` vs `0 B/op, 0 allocs` |
+| `filterset` `popcount_1M` SIMD vs scalar | `2,095 ns/op` (`62,557 MB/s`) | `5,437 ns/op` (`24,109 MB/s`) | `0 B/op, 0 allocs` vs `0 B/op, 0 allocs` |
+| `orderedkey` `EncodeInteger` | `14.37 ns/op` | — | `0 B/op, 0 allocs` |
+| `orderedkey` `DecodeInteger` | `17.90 ns/op` | — | `0 B/op, 0 allocs` |
+| `orderedkey` `EncodeStringShort` | `3.534 ns/op` | — | `0 B/op, 0 allocs` |
+| `orderedkey` `EncodeComposite3` | `20.50 ns/op` | — | `0 B/op, 0 allocs` |
 
 ## Testing
 
@@ -36,6 +70,7 @@ Requires Go 1.27 or newer.
 go vet ./...
 go test -race -count=1 ./...
 GOEXPERIMENT=simd go test -count=1 ./...
+go test -tags bufpoison -count=1 ./bufpoison
 ```
 
 ## Notes
