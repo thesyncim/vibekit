@@ -3,6 +3,7 @@ package joinbloom
 import (
 	"fmt"
 	"testing"
+	"unsafe"
 )
 
 func TestFilterRoundTrip(t *testing.T) {
@@ -37,6 +38,19 @@ func TestFilterRoundTrip(t *testing.T) {
 	f.Disable()
 	if f.Active() || f.Inserted() != 0 {
 		t.Fatal("Disable should clear active and inserted")
+	}
+	if got, want := f.BlockCount(), BlocksForKeys(256); got != want {
+		t.Fatalf("BlockCount = %d, want %d", got, want)
+	}
+	if f.BlockCap() < f.BlockCount() {
+		t.Fatalf("BlockCap = %d < BlockCount = %d", f.BlockCap(), f.BlockCount())
+	}
+	if unsafe.Sizeof(uintptr(0)) == 8 && unsafe.Sizeof(Filter{}) > 40 {
+		t.Fatalf("sizeof(Filter) = %d, want <= 40", unsafe.Sizeof(Filter{}))
+	}
+	var zero Filter
+	if zero.BlockCount() != 0 || zero.BlockCap() != 0 {
+		t.Fatalf("zero Filter BlockCount=%d BlockCap=%d", zero.BlockCount(), zero.BlockCap())
 	}
 }
 

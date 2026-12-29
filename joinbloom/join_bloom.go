@@ -96,6 +96,15 @@ type Filter = joinBloom
 // HashKey returns the seeded 64-bit hash used by Filter.
 func HashKey(key string) uint64 { return hashJoinKey(key) }
 
+// BlocksForKeys returns the power-of-two block count allocated for keys.
+func BlocksForKeys(keys int) int { return joinBloomBlocks(keys) }
+
+// BlockCount returns the number of active blocks currently allocated.
+func (b *joinBloom) BlockCount() int { return len(b.blocks) }
+
+// BlockCap returns the retained block slice capacity.
+func (b *joinBloom) BlockCap() int { return cap(b.blocks) }
+
 // Reset sizes b for keys and empties it, retaining block storage.
 func (b *joinBloom) Reset(keys int) { b.reset(keys) }
 
