@@ -1,6 +1,6 @@
 # API Reference
 
-Exported surface across all 25 packages in `github.com/thesyncim/vibekit` (verified with `go doc -all`).
+Exported surface across all 34 packages in `github.com/thesyncim/vibekit` (verified with `go doc -all`).
 
 ## `bitmap`
 
@@ -110,6 +110,21 @@ Import: `github.com/thesyncim/vibekit/flatmap`
   - `Set[K IntKey]` — `NewSet`, `Add`, `AppendTo`, `Clear`, `Delete`, `Has`, `Len`, `Range`, `Reserve`, `Reset`
   - `SmallSet[K IntKey]` — `Add`, `AppendTo`, `Delete`, `Has`, `Len`, `Reset`
 
+## `histcheck`
+
+Import: `github.com/thesyncim/vibekit/histcheck`
+
+- **Constants**: `DefaultSearchBudget = 1 << 20`, `Never = math.MaxInt64`.
+- **Types**:
+  - `Check` (`UnexplainedRead`, ..., `AbortedRead`, `NonSerializable`)
+  - `History` — `ReadJSONLines`, `Validate`
+  - `Inconclusive`, `Note`, `Observation`, `Mutation`, `Op`, `Options`, `Scan`, `TxnHistory`, `TxnOp`, `Violation`
+  - `Kind` (`KindWrite`, `KindLeaderRead`, `KindSnapshotRead`, `KindStaleRead`, `KindStrongRead`)
+  - `Outcome` (`OK`, `Fail`, `Unknown`, `Refused`)
+  - `Timestamp` (`WallTime int64`, `Logical int32`) — `Compare`, `Equal`, `IsEmpty`, `Less`, `LessEq`, `Next`, `Prev`, `String`
+  - `Result` — `CheckHistory`, `CheckSerializable`, `Count`, `First`, `Has`
+- **Functions**: `MarshalOp`, `WriteJSONLines`.
+
 ## `netpoll`
 
 Import: `github.com/thesyncim/vibekit/netpoll`
@@ -151,6 +166,12 @@ Import: `github.com/thesyncim/vibekit/pageio`
   - `WriteBuffer` — `NewWriteBuffer`, `Advance`, `Append`, `Bytes`, `Cap`, `FlushAt`, `FlushAtAndDataSync`, `FlushAtAndFullSync`, `Len`, `Reserve`, `Reset`
 - **Functions**: `DataBarrier`, `DataSync`, `DefaultWALSyncMethod`, `EffectiveWALSyncMethod`, `FilesystemSync`, `FullSync`, `FullSyncFD` (`darwin`/`linux`), `ParseWALSyncMethod`, `PreallocateExact`, `PreallocateFile`, `PreallocateFileFromSize`, `SetDefaultWALSyncMethod`, `SyncDataFD` (`darwin`/`linux`), `WriteFullAt`.
 
+## `pgv3enc`
+
+Import: `github.com/thesyncim/vibekit/pgv3enc`
+
+- **Functions**: `AppendBoolBin`, `AppendBoolText`, `AppendBytes`, `AppendFloat64Bin`, `AppendFloat64Text`, `AppendInt16Bin`, `AppendInt32Bin`, `AppendInt64Bin`, `AppendInt64Text`, `AppendNull`, `AppendString`, `BeginDataRow`, `FinishDataRow`.
+
 ## `processprofile`
 
 Import: `github.com/thesyncim/vibekit/processprofile`
@@ -181,6 +202,12 @@ Import: `github.com/thesyncim/vibekit/resourceguard`
   - `DiskDirSnapshot`, `DiskPressureEvent`, `DiskSpaceOptions` (`NodeDiskSpaceOptions`), `DiskSpaceSnapshot`, `DiskStat`, `DiskTier` (`DiskTierNormal`, ...)
   - `FDDemand`, `MemoryPlan` (`ConfigureProcessMemory`, `Describe`), `MemorySource` (`MemorySourceNone`, `MemorySourceResidentAnon`, `MemorySourceRuntimeMapped`, `MemorySourceInjected`), `Options`, `Snapshot`, `SpaceIntent`, `WriteClass`
 - **Functions**: `CgroupMemoryLimit`, `CheckDiskWatermark`, `CheckFDBudget`, `DerivedMaxMemoryBytes`, `FDSoftLimit`, `GoMemoryLimitFor`, `InstallGuard`, `NodeBoundBytes`, `OffHeapMappedBytes`, `OpenFDCount`, `RefreshCgroupMemoryLimit`, `SetOffHeapMappedBytes`.
+
+## `resultformat`
+
+Import: `github.com/thesyncim/vibekit/resultformat`
+
+- **Constants**: `Mutation = 1`, `Transaction = 2`, `RouteGate = 3`, `RequestLedger = 4`, `ExecutionPin = 5` (compile-time collision/gap checked).
 
 ## `rowlock`
 
@@ -222,6 +249,12 @@ Import: `github.com/thesyncim/vibekit/sequence`
   - `Source`, `Store`
 - **Functions**: `NewID() uint64`, `TypeBounds(dataType string) (low, high int64)`.
 
+## `serviceerrors`
+
+Import: `github.com/thesyncim/vibekit/serviceerrors`
+
+- **Functions**: `Without(err error, expected ...error) error`.
+
 ## `settings`
 
 Import: `github.com/thesyncim/vibekit/settings`
@@ -233,12 +266,56 @@ Import: `github.com/thesyncim/vibekit/settings`
   - `Applied`, `Context` (`ContextInternal`, ...), `DBRoleEntry`, `Entry`, `Error`, `Flags` (`FlagReport`, ...), `Kind` (`KindBool`, ...), `LimitError`, `Source` (`SourceDefault`, ...), `Target`, `TargetKind` (`TargetSystem`, ...), `Unit` (`UnitNone`, ...), `Value`
 - **Functions**: `CheckAlter`, `CheckSet`, `IsCustomName`, `ParseBool`.
 
+## `storekey`
+
+Import: `github.com/thesyncim/vibekit/storekey`
+
+- **Types**:
+  - `Location` (`Chunk uint32`, `Slot uint8`)
+  - `Node` (opaque immutable 32-way hash-trie node)
+- **Functions**: `Delete(root *Node, hash uint64, key []byte) *Node`, `Insert(root *Node, hash uint64, key []byte, loc Location) *Node`, `Lookup(root *Node, hash uint64, key []byte) (Location, bool)`.
+
 ## `suspendclock`
 
 Import: `github.com/thesyncim/vibekit/suspendclock`
 
 - **Errors**: `ErrUnavailable`.
 - **Functions**: `Now() (time.Duration, error)` (`CLOCK_BOOTTIME` on Linux, `CLOCK_MONOTONIC_RAW` on Darwin, `max(monotonic, wall)` fallback elsewhere).
+
+## `systemkey`
+
+Import: `github.com/thesyncim/vibekit/systemkey`
+
+- **Constants**: `TransactionFirst`/`Last` (`0x10..0x1f`), `RouteGateFirst`/`Last` (`0x20..0x2f`), `BackupFirst`/`Last` (`0x30..0x3f`), `RequestLedgerFirst`/`Last` (`0x40..0x4f`), `ExecutionPinFirst`/`Last` (`0x50..0x5f`), `SplitCaptureFirst`/`Last` (`0x60..0x6f`), `ManifestFirst`/`Last` (`0x70..0x7f`), `ReservedFirst`/`Last` (`0x80..0xff`).
+- **Types**:
+  - `Block` (`First byte`, `Last byte`) — `Contains(prefix byte) bool`
+  - `Owner` (`OwnerTransaction`, `OwnerRouteGate`, `OwnerBackup`, `OwnerRequestLedger`, `OwnerExecutionPin`, `OwnerSplitCapture`, `OwnerManifest`, `OwnerReserved`)
+- **Functions**: `ForOwner(owner Owner) (Block, bool)`.
+
+## `tablename`
+
+Import: `github.com/thesyncim/vibekit/tablename`
+
+- **Constants**: `FilePrefix = "c-"`, `PrimarySuffix = ".vjc"`, `JournalSuffix = ".rjournal"`, `MaxComponentBytes = 255`, `MaxNameBytes = 120`.
+- **Functions**: `Decode`, `DecodeJournal`, `Encode`, `JournalCaseAlias`, `PrimaryCaseAlias`, `Valid`.
+
+## `telemetry`
+
+Import: `github.com/thesyncim/vibekit/telemetry`
+
+- **Constants**: `DefaultOTLPMaxQueueSize = 4096`, `DefaultOTLPBatchSize = 256`, `DefaultOTLPFlushInterval = 2s`, `DefaultOTLPExportTimeout = 5s`, `DefaultScopeName = "github.com/thesyncim/vibekit/telemetry"`, `DefaultScopeVersion = "1.0.0"`, `TraceparentHeader`, `TracestateHeader`, `BinaryCarrierSize`.
+- **Errors**: `ErrInvalidTraceparent`, `ErrInvalidTracestate`, `ErrInvalidBinaryCarrier`.
+- **Types**:
+  - `Attribute` (`AttrBool`, `AttrFloat64`, `AttrInt`, `AttrInt64`, `AttrString`), `AttributeType`
+  - `DropPolicy` (`DropNewest`, `DropOldest`), `EndOption` (`WithEndTime`), `Event`, `ExporterStats`
+  - `InMemoryExporter` — `NewInMemoryExporter`, `DroppedSpans`, `Enqueue`, `Reset`, `Shutdown`, `Spans`
+  - `OTLPConfig`, `OTLPExporter` — `NewOTLPExporter`, `Enqueue`, `Flush`, `Shutdown`, `Stats`
+  - `ParentBasedOptions`, `ReadOnlySpan`, `Sampler` (`AlwaysSample`, `NeverSample`, `ParentBased`, `ParentBasedWithOptions`, `RatioSample`), `SamplingDecision`, `SamplingParameters`
+  - `Span` — `SpanFromContext`, `End`, `RecordError`, `SetAttribute`, `SetAttributes`, `SetStatus`, `AddEvent`, `SpanContext`, `IsRecording`
+  - `SpanContext` — `DecodeBinary`, `ParseTraceparent`, `SpanContextFromContext`, `IsSampled`, `IsValid`, `Traceparent`
+  - `SpanExporter`, `SpanID`, `SpanKind`, `SpanStartOption` (`WithAttributes`, `WithSpanKind`, `WithStartTime`), `StatusCode`, `TraceFlags`, `TraceID`
+  - `TracerConfig`, `Tracer` — `NewNoopTracer`, `NewTracer`, `Enabled`, `Shutdown`, `StartSpan`
+- **Functions**: `ContextWithSpanContext`, `EncodeBinary`, `EncodeBinaryInto`, `EncodeOTLPTraceRequest`, `ExtractHTTP`, `HTTPMiddleware`, `HTTPTransport`, `InjectHTTP`, `ParseTracestate`, `ResolveOTLPEndpoint`.
 
 ## `textscan`
 

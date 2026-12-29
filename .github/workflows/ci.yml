@@ -30,6 +30,8 @@ jobs:
           go test -run=^$ -fuzz=FuzzFlatMapModel -fuzztime=2s ./flatmap
           go test -run=^$ -fuzz=FuzzOrderedKeyRoundTrip -fuzztime=2s ./orderedkey
           go test -run=^$ -fuzz=FuzzBitmapOps -fuzztime=2s ./bitmap
+          go test -run=^$ -fuzz=FuzzTablenameRoundTrip -fuzztime=2s ./tablename
+          go test -run=^$ -fuzz=FuzzTraceContext -fuzztime=2s ./telemetry
 
   cross-build:
     runs-on: ubuntu-latest

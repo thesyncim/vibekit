@@ -9,7 +9,7 @@ Zero-cgo, zero-`unsafe` Go 1.27 data-structure, codec, scanning, OS/IO, and conc
 ## Install
 
 ```bash
-go get github.com/thesyncim/vibekit@v0.4.0
+go get github.com/thesyncim/vibekit@v0.5.0
 ```
 
 Requires Go 1.27 or newer.
@@ -18,7 +18,7 @@ Requires Go 1.27 or newer.
 
 - [Documentation Index](docs/README.md)
 - [Architecture](docs/architecture.md) — memory layouts, SIMD dispatch, `ClearAVXUpperBits()`, concurrency contracts
-- [API Reference](docs/api.md) — exported surface across all 26 packages
+- [API Reference](docs/api.md) — exported surface across all 34 packages
 - [Testing & Benchmarks](docs/testing.md) — `-race`, `-tags bufpoison`, `GOEXPERIMENT=simd`, fuzz targets, cross-builds
 
 ## Packages
@@ -37,19 +37,27 @@ Requires Go 1.27 or newer.
 | [`fastconv`](docs/api.md#fastconv) | Zero-allocation numeric formatting/parsing, calendar, and SWAR byte-scanning helpers (used by `orderedkey`) | — |
 | [`filterset`](docs/api.md#filterset) | Flat, dense-ordinal `uint64` bitset with O(1) cached popcount and word-level window probes | `amd64`, `arm64` |
 | [`flatmap`](docs/api.md#flatmap) | Pure-Go, zero-`unsafe` open-addressed integer hash table, set, and inline 8-element `SmallSet` | — |
+| [`histcheck`](docs/api.md#histcheck) | Pure-Go transactional history checker for linearizability, snapshot consistency, and serializability (Adya G1a/G2) with self-contained HLC `Timestamp` | — |
 | [`netpoll`](docs/api.md#netpoll) | Low-latency adaptive non-blocking socket polling wrapper for plain `*net.TCPConn` / `*net.UnixConn` | — |
 | [`nodemem`](docs/api.md#nodemem) | Finite node memory plan, 16-stripe lock-free share ledger, statement reservation/shedding, and pluggable `OffHeapStats` hook | — |
 | [`orderedkey`](docs/api.md#orderedkey) | Order-preserving byte encoding/decoding for typed JSON scalars with fail-closed decode | — |
 | [`pageio`](docs/api.md#pageio) | OS-level file preallocation, PostgreSQL-aligned WAL durability sync, and reusable `WriteBuffer` | — |
+| [`pgv3enc`](docs/api.md#pgv3enc) | Zero-allocation, mid-stack-inlinable PostgreSQL v3 DataRow (`'D'`) wire encoding primitives built on `fastconv` | — |
 | [`processprofile`](docs/api.md#processprofile) | Opt-in local CPU and execution-trace flight recorder controlled by environment variables | — |
 | [`ratelimit`](docs/api.md#ratelimit) | Lock-free GCRA `Limiter`, blocking `Bandwidth` token bucket, and exponential `RetryPolicy` | — |
 | [`resourceguard`](docs/api.md#resourceguard) | Lock-free memory/disk watermark admission control, cgroup/RLIMIT_NOFILE startup guards, and pluggable `OffHeapMappedBytes` hook | — |
+| [`resultformat`](docs/api.md#resultformat) | Dependency-free compile-time-verified registry for fixed replicated completion grammar identifiers | — |
 | [`rowlock`](docs/api.md#rowlock) | SQL row-lock strength conflict matrix, wait modes, lease TTL, and acquisition bitmaps | — |
 | [`runtimeopt`](docs/api.md#runtimeopt) | Opt-in Linux CPU affinity thread pinning and `GOMEMLIMIT`/`GOGC` tuning helpers | — |
 | [`saslprep`](docs/api.md#saslprep) | Pure-Go RFC 4013 SASLprep (RFC 3454) normalization with zero-alloc ASCII fast path | — |
 | [`sequence`](docs/api.md#sequence) | SQL sequence options, bounds/cycling state machine, batched store reservation, and session `currval`/`lastval` tracking | — |
+| [`serviceerrors`](docs/api.md#serviceerrors) | Error-tree pruning helper (`Without`) preserving real failures while filtering expected shutdown causes | — |
 | [`settings`](docs/api.md#settings) | Typed GUC run-time settings registry with unit parsing, zero-alloc case-insensitive lookup, and layered precedence catalog | — |
+| [`storekey`](docs/api.md#storekey) | Immutable persistent 32-way hash trie with compact pointer-free `Location` leaves and path-copied updates | — |
 | [`suspendclock`](docs/api.md#suspendclock) | Suspend-aware elapsed clock (`CLOCK_BOOTTIME` on Linux, `CLOCK_MONOTONIC_RAW` on Darwin) | — |
+| [`systemkey`](docs/api.md#systemkey) | Dependency-free compile-time-verified registry of contiguous 16-prefix hidden keyspace blocks | — |
+| [`tablename`](docs/api.md#tablename) | Reversible canonical hex filename encoding/decoding for logical table names with case-alias detection | — |
+| [`telemetry`](docs/api.md#telemetry) | Lightweight OpenTelemetry tracing with W3C Trace Context, binary RPC propagation, zero-alloc disabled spans, and async OTLP/HTTP JSON exporter | — |
 | [`textscan`](docs/api.md#textscan) | Read-only byte scanners, escape handling, and ASCII primitives | `amd64`, `arm64` |
 
 ## Benchmarks
@@ -78,6 +86,13 @@ Measured on **Apple M4 Max** (`darwin/arm64`, `go1.27.0`, `GOEXPERIMENT=simd`, `
 | `orderedkey` `DecodeInteger` | `17.90 ns/op` | — | `0 B/op, 0 allocs` |
 | `orderedkey` `EncodeStringShort` | `3.534 ns/op` | — | `0 B/op, 0 allocs` |
 | `orderedkey` `EncodeComposite3` | `20.50 ns/op` | — | `0 B/op, 0 allocs` |
+| `histcheck` `CheckHistory` | `211,082 ns/op` | — | `116,408 B/op, 892 allocs` |
+| `histcheck` `CheckSerializable` | `41,521 ns/op` | — | `22,320 B/op, 161 allocs` |
+| `histcheck` `LinearizeKeyOverlap` | `10,918 ns/op` | — | `3,568 B/op, 40 allocs` |
+| `telemetry` `StartSpanDisabled` | `27.80 ns/op` | — | `0 B/op, 0 allocs` |
+| `telemetry` `StartSpanSampled` | `977.6 ns/op` | — | `568 B/op, 6 allocs` |
+| `telemetry` `ParseTracestate/canonical` | `805.8 ns/op` | — | `0 B/op, 0 allocs` |
+| `telemetry` `ParseTracestate/padded` | `932.9 ns/op` | — | `64 B/op, 1 alloc` |
 
 ## Testing
 

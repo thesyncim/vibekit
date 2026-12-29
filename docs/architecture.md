@@ -1,6 +1,6 @@
 # Architecture
 
-`vibekit` contains 25 pure-Go leaf packages targeting Go 1.27 with three strict module invariants:
+`vibekit` contains 34 pure-Go leaf packages targeting Go 1.27 with three strict module invariants:
 
 1. **Zero cgo**: no cgo imports anywhere in the module.
 2. **Zero `unsafe`**: no `unsafe` imports in production or test code.
@@ -10,9 +10,11 @@
 
 ```text
 orderedkey ──► fastconv
+pgv3enc    ──► fastconv
 bitmap     ──► crc32c
 delta      ──► crc32c
 coremesh   ──► cpuwait
+histcheck  ──► bytemap
 netpoll    ──► cpuwait, cores, golang.org/x/sys/unix
 nodemem    ──► cpuwait
 pageio     ──► golang.org/x/sys/unix
@@ -20,9 +22,10 @@ resourceguard ─► nodemem, golang.org/x/sys/unix
 runtimeopt ──► golang.org/x/sys/unix
 settings   ──► bytemap
 suspendclock ─► golang.org/x/sys/unix
+telemetry  ──► bytemap
 ```
 
-`bufpoison`, `bytemap`, `cores`, `cpuwait`, `crc32c`, `fastconv`, `filterset`, `flatmap`, `processprofile`, `ratelimit`, `rowlock`, `saslprep`, `sequence`, and `textscan` have zero internal or external package dependencies.
+`bufpoison`, `bytemap`, `cores`, `cpufeatures`, `cpuwait`, `crc32c`, `fastconv`, `filterset`, `flatmap`, `processprofile`, `ratelimit`, `resultformat`, `rowlock`, `saslprep`, `sequence`, `serviceerrors`, `storekey`, `systemkey`, `tablename`, and `textscan` have zero internal or external package dependencies (note `cpufeatures` uses `golang.org/x/sys/cpu` on non-SIMD fallback paths).
 
 Off-heap memory management is intentionally out of scope (`github.com/thesyncim/vibemem`). `bytemap` exposes the minimal `ArenaBackend` and `ArenaRegion` interfaces, `nodemem` exposes `SetOffHeapStats(func() OffHeapStats)`, and `resourceguard` exposes `SetOffHeapMappedBytes(func() uint64)` so callers can plug in off-heap or tracked heap arenas without introducing a dependency.
 
@@ -87,23 +90,32 @@ Every `amd64` AVX2 kernel calls `archsimd.ClearAVXUpperBits()` before returning 
 | `bytemap` | Not safe for concurrent use (`Table`, `BytesTable`, `Set`, `OrderedSlab`). Slices returned by `Get`/`KeyAt`/`Iterate` alias internal arenas until mutation that overwrites, compacts, grows, resets, or closes the container. |
 | `coremesh` | `SPSC`: single producer, single consumer (`Len`/`Empty` safe concurrently). `MPSC`: multiple producers, single consumer. `Mesh`: single producer per `(from, to)` lane, single consumer per `core`; `Pending`/`SetWake`/`SetSleeping` safe concurrently. |
 | `cores` | Safe for concurrent use; `Reserve` coordinates process-wide `GOMAXPROCS` adjustments via its returned `release` function. |
+| `cpufeatures` | Safe for concurrent use (`OverrideForTest` uses atomic pointer swaps for test overrides). |
 | `cpuwait` | `Pause` is safe for concurrent use. `Backoff` is per-wait-loop state (single goroutine). |
 | `crc32c` | Safe for concurrent use (`Table` is initialized once at package init). |
 | `delta` | Concurrent read-only snapshots (`Read`, `ScanSum`) are safe while no writer mutates the bitset; mutations (`Update`, `Delete`, `AdvanceHorizon`) require external synchronization. |
 | `fastconv` | Pure stateless functions; safe for concurrent use. |
 | `filterset` | Safe for concurrent read-only access once populated; callers must not mutate concurrently with reads. A `nil` `*FilterSet` is valid for reads and represents an empty set. |
 | `flatmap` | Not safe for concurrent use. Zero value of `Table`, `Set`, and `SmallSet` is ready for use. |
+| `histcheck` | Pure checking functions (`CheckHistory`, `CheckSerializable`); safe for concurrent use on distinct/immutable histories. |
 | `netpoll` | Follows `net.Conn` concurrency semantics (safe for concurrent Read and Write from separate goroutines). |
 | `nodemem` | `Ledger`, `Share`, `Install`/`Installed`, and `SetOffHeapStats` are safe for concurrent use (lock-free atomic/credit-stripe hot paths). `Reservation` is single-statement/goroutine. |
 | `orderedkey` | Pure append-style encoders/decoders; safe for concurrent use with distinct destination buffers. |
 | `pageio` | WAL sync method setters/getters are atomic and safe concurrently. `WriteBuffer` is single-goroutine. |
+| `pgv3enc` | Pure stateless append helpers; safe for concurrent use with distinct destination buffers. |
 | `processprofile` | Process-local opt-in profiler; returned `stop` function is idempotent and safe to call once or multiple times. |
 | `ratelimit` | `Limiter` and `Bandwidth` are lock-free/concurrent-safe (`nil` `*Bandwidth` is unlimited). `Backoff` is per-retry-loop state. |
 | `resourceguard` | `Guard`, `DiskSpaceGuard`, `InstallGuard`/`InstalledGuard`, and `SetOffHeapMappedBytes` are safe for concurrent use (atomic loads on steady-state admit paths). |
+| `resultformat` | Immutable constants only; safe for concurrent use. |
 | `rowlock` | Pure value types and helper functions; `SetAcquired`/`Acquired` require external sync if sharing a bitmap across writers. |
 | `runtimeopt` | `PinCore` operates on the calling goroutine's OS thread and returns an idempotent `unlock` func. `Tune` calls `debug.SetMemoryLimit`/`SetGCPercent`. |
 | `saslprep` | Pure stateless function (`Normalize`); safe for concurrent use with zero-allocation printable ASCII fast path. |
 | `sequence` | `Sequence` is safe for concurrent use across sessions; `Session` uses atomic `lastVal` for concurrent reads and is intended for one session at a time. |
+| `serviceerrors` | Pure stateless helper (`Without`); safe for concurrent use. |
 | `settings` | Registry (`Lookup`, `All`, `ParseBool`, `CheckSet`, `CheckAlter`) is immutable and safe for concurrent use. `Catalog` requires external synchronization for concurrent mutation. |
+| `storekey` | Persistent immutable nodes: `Lookup` is safe for concurrent use; `Insert`/`Delete` return new roots via path copying. |
 | `suspendclock` | Safe for concurrent use. |
+| `systemkey` | Immutable constants and pure lookup helpers; safe for concurrent use. |
+| `tablename` | Pure stateless functions; safe for concurrent use. |
+| `telemetry` | `Tracer`, `InMemoryExporter`, and `OTLPExporter` are safe for concurrent use; disabled/nil `Tracer` uses a zero-allocation noop path. |
 | `textscan` | Pure read-only scanners and byte helpers; safe for concurrent use. |
