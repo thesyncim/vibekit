@@ -53,6 +53,13 @@ Import: `github.com/thesyncim/vibekit/cores`
 
 - **Functions**: `Count() int`, `Reserve(loops int) (release func())`.
 
+## `cpufeatures`
+
+Import: `github.com/thesyncim/vibekit/cpufeatures`
+
+- **Types**: `Features` (`Arch`, `Source`, `HasSSE42`, `HasAVX`, `HasAVX2`, `HasAVX512`, `HasAVX512BW`, `HasAVX512DQ`, `HasAVX512VL`, `HasBMI2`, `HasFMA`, `HasASIMD`, `HasCRC32`, `HasAES`, `HasPMULL`, `HasSVE`; method `String() string`).
+- **Functions**: `Host() Features`, `HasAVX() bool`, `HasAVX2() bool`, `HasAVX512() bool`, `HasASIMD() bool`, `HasCRC32() bool`, `OverrideForTest(f *Features) func()`.
+
 ## `cpuwait`
 
 Import: `github.com/thesyncim/vibekit/cpuwait`

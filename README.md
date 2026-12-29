@@ -18,7 +18,7 @@ Requires Go 1.27 or newer.
 
 - [Documentation Index](docs/README.md)
 - [Architecture](docs/architecture.md) — memory layouts, SIMD dispatch, `ClearAVXUpperBits()`, concurrency contracts
-- [API Reference](docs/api.md) — exported surface across all 25 packages
+- [API Reference](docs/api.md) — exported surface across all 26 packages
 - [Testing & Benchmarks](docs/testing.md) — `-race`, `-tags bufpoison`, `GOEXPERIMENT=simd`, fuzz targets, cross-builds
 
 ## Packages
@@ -30,6 +30,7 @@ Requires Go 1.27 or newer.
 | [`bytemap`](docs/api.md#bytemap) | Pointer-free 8-way SWAR hash table, `BytesTable`, `Set`, and `OrderedSlab` keyed by `[]byte`, with pluggable `ArenaBackend`/`ArenaRegion` | — |
 | [`coremesh`](docs/api.md#coremesh) | Lock-free `SPSC`, Vyukov `MPSC` ring buffers, and N×N `Mesh` for cross-core message passing | — |
 | [`cores`](docs/api.md#cores) | Processor count helpers for partitioning parallel work and reserving event-loop procs | — |
+| [`cpufeatures`](docs/api.md#cpufeatures) | Zero-alloc runtime SIMD/ISA feature detection (`simd/archsimd` under `GOEXPERIMENT=simd`, `x/sys/cpu` fallback) and atomic test overrides | `amd64`, `arm64` |
 | [`cpuwait`](docs/api.md#cpuwait) | Bounded CPU spin-wait `Backoff` and `PAUSE`/`YIELD` assembly hints falling back to `runtime.Gosched` | — |
 | [`crc32c`](docs/api.md#crc32c) | Shared Castagnoli CRC-32C table and checksum helpers | — |
 | [`delta`](docs/api.md#delta) | Sparse MVCC visibility-delta bitset with MVB1 CRC-32C framing and clean-leaf `ScanSum` kernel | `amd64`, `arm64` |
