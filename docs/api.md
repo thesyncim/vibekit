@@ -458,12 +458,12 @@ Import: `github.com/thesyncim/vibekit/textscan`
 
 Import: `github.com/thesyncim/vibekit/txnmarker`
 
-- **Constants**: `TxnMarkerHeaderSize = 512`, `TxnMarkerFormat`, `TxnMarkerMinSectorSize`, `TxnMarkerMaxTables`, `TxnMarkerRecordPrefixSize`, `TxnMarkerRecordTrailerSize`, `TxnTableRefSize`.
-- **Errors**: `ErrInvalidWrite`, `ErrFaultInjected`, `ErrStrictAllocationUnsupported`, `ErrSealedCapacityMismatch`, `ErrTxnMarkerCorrupt`, `ErrTxnMarkerNoValidHeader`, `ErrTxnMarkerInvalidRecord`, `ErrTxnMarkerTruncatableTail`.
+- **Constants**: `TxnMarkerHeaderSize = 512`, `TxnMarkerHeaderSlots = 2`, `TxnMarkerRegionStart = 1024`, `TxnMarkerFormat`, `TxnMarkerFlagSealedCapacity`, `TxnMarkerFlagPortableCapacity`, `TxnMarkerRecordKindDecision`, `TxnMarkerRecordKindRetirement`, `TxnMarkerMinSectorSize`, `TxnMarkerMaxTables`, `TxnMarkerRecordPrefixSize`, `TxnMarkerRecordTrailerSize`, `TxnTableRefSize`.
+- **Errors**: `ErrInvalidWrite`, `ErrFaultInjected`, `ErrStrictAllocationUnsupported`, `ErrSealedCapacityMismatch`, `ErrTxnMarkerCorrupt`, `ErrTxnMarkerNoValidHeader`, `ErrTxnMarkerFull`, `ErrTxnMarkerRecord`, `ErrTxnMarkerTruncatableTail`.
 - **Types**:
-  - `TxnMarker` — `CreateTxnMarker`, `CreateTxnMarkerAt`, `CreateTxnMarkerAtRecoveryAnchor`, `AppendDecision`, `AppendRetirement`, `Flush`, `Sync`, `Recycle`, `RecycleAtRecoveryAnchor`, `SetBufferedWrites`, `Header`, `Cursor`, `NextSequence`, `FitsRetirement`, `Path`, `EntryCurrent`, `MatchesFileDirectory`, `SameFile`, `Remove`, `Close`
+  - `TxnMarker` — `CreateTxnMarker`, `CreateTxnMarkerAt`, `CreateTxnMarkerAtRecoveryAnchor`, `AppendDecision`, `AppendRetirement`, `Flush`, `Sync`, `Recycle`, `RecycleAtRecoveryAnchor`, `SetBufferedWrites`, `HasBufferedWrites`, `Header`, `Cursor`, `RegionOffset`, `NextSequence`, `FitsRetirement`, `File`, `Path`, `EntryCurrent`, `MatchesFileDirectory`, `SameFile`, `Remove`, `Close`
   - `TxnDecisions` — `Lookup`, `Retired`, `RetirementCount`, `RangeDecisions`, `MarkerID`, `Epoch`, `MaxTxnID`, `MaxDCSN`, `SourceDir`, `MatchesFileDirectory`
   - `TxnMarkerInspection` — `InspectTxnMarker`, `Header`, `Cursor`, `Close`
-  - `TxnMarkerHeader`, `TxnMarkerOptions`, `TxnMarkerRecoveryAnchor`, `TxnTableRef`
+  - `Record`, `TxnMarkerHeader`, `TxnMarkerOptions`, `TxnMarkerRecoveryAnchor`, `TxnTableRef`
   - `FaultTxnMarker` (`NewFaultTxnMarker`, `Program`, `Faulted`, `Appends`, `Recycles`, `Syncs`, `Invalidations`), `TxnMarkerFaultPhase`, `TxnMarkerFaultPlan`
-- **Functions**: `OpenTxnMarker`, `OpenTxnMarkerAt`, `EncodeTxnMarkerHeader`, `DecodeTxnMarkerHeader`, `TxnDecisionRecordPaddedSize`, `FileMatchesDirectory`, `RegularEntryIdentity`, `StatAt`, `StrictlyAllocateFile`, `ProgramTxnMarkerCreateFault`, `TxnMarkerCreateFaulted`.
+- **Functions**: `OpenTxnMarker`, `OpenTxnMarkerAt`, `EncodeTxnMarkerHeader`, `DecodeTxnMarkerHeader`, `EncodeDecisionRecord`, `EncodeRetirementRecord`, `DecodeRecord`, `DecodeRecordInto`, `CheckedDecisionPaddedSize`, `TxnDecisionRecordPaddedSize`, `SetStrictAllocationDataSync`, `FileMatchesDirectory`, `RegularEntryIdentity`, `StatAt`, `StrictlyAllocateFile`, `ProgramTxnMarkerCreateFault`, `TxnMarkerCreateFaulted`.
