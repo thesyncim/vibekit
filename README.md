@@ -18,7 +18,7 @@ Requires Go 1.27 or newer.
 
 - [Documentation Index](docs/README.md)
 - [Architecture](docs/architecture.md) — memory layouts, SIMD dispatch, `ClearAVXUpperBits()`, concurrency contracts
-- [API Reference](docs/api.md) — exported surface across all 45 packages
+- [API Reference](docs/api.md) — exported surface across all 52 packages
 - [Testing & Benchmarks](docs/testing.md) — `-race`, `-tags bufpoison`, `GOEXPERIMENT=simd`, fuzz targets, cross-builds
 
 ## Packages
@@ -39,9 +39,12 @@ Requires Go 1.27 or newer.
 | [`filelock`](docs/api.md#filelock) | Single-writer advisory file locking (`flock` / `LockFileEx`) with weak-identity in-process registry and bounded contention waiting | — |
 | [`filterset`](docs/api.md#filterset) | Flat, dense-ordinal `uint64` bitset with O(1) cached popcount and word-level window probes | `amd64`, `arm64` |
 | [`flatmap`](docs/api.md#flatmap) | Pure-Go, zero-`unsafe` open-addressed integer hash table, set, and inline 8-element `SmallSet` | — |
+| [`germanstr`](docs/api.md#germanstr) | 16-byte Umbra/DuckDB-style inline-prefix string handle and SIMD/SWAR `TextIndex` search | `amd64`, `arm64` |
 | [`histcheck`](docs/api.md#histcheck) | Pure-Go transactional history checker for linearizability, snapshot consistency, and serializability (Adya G1a/G2) with self-contained HLC `Timestamp` | — |
 | [`holepunch`](docs/api.md#holepunch) | Bounded, fair three-source sparse-file deallocation scheduler (`fallocate` / `F_PUNCHHOLE`) with completion tracking, partial extents, and backoff | — |
+| [`hyperexec`](docs/api.md#hyperexec) | L1/L2-resident radix-partitioned, morsel-parallel vectorized int64 hash join and GROUP BY engine with cooperative yielding | — |
 | [`iouring`](docs/api.md#iouring) | Bounded single-owner pure-Go Linux `io_uring` ring for fixed writes, vectored durable writes, arena reads, fsync, poll, timeout, and `msg_ring` | — |
+| [`joinbloom`](docs/api.md#joinbloom) | Blocked 256-bit Bloom filter for hash joins with SIMD batch insert/probe/select kernels | `amd64`, `arm64` |
 | [`keyhash`](docs/api.md#keyhash) | Deterministic zero-allocation SipHash-1-3 64-bit keyed document-key hash | — |
 | [`netpoll`](docs/api.md#netpoll) | Low-latency adaptive non-blocking socket polling wrapper for plain `*net.TCPConn` / `*net.UnixConn` | — |
 | [`nodemem`](docs/api.md#nodemem) | Finite node memory plan, 16-stripe lock-free share ledger, statement reservation/shedding, and pluggable `OffHeapStats` hook | — |
@@ -55,6 +58,7 @@ Requires Go 1.27 or newer.
 | [`pgstat`](docs/api.md#pgstat) | Bounded `pg_stat_statements`-style SQL execution registry with streaming zero-alloc FNV-1a normalizer and 128-byte padded 16-stripe counters | — |
 | [`pgv3enc`](docs/api.md#pgv3enc) | Zero-allocation, mid-stack-inlinable PostgreSQL v3 DataRow (`'D'`) wire encoding primitives built on `fastconv` | — |
 | [`processprofile`](docs/api.md#processprofile) | Opt-in local CPU and execution-trace flight recorder controlled by environment variables | — |
+| [`qutil`](docs/api.md#qutil) | Shared query execution utilities: cooperative `CancelFlag`, RFC 8259 `Number`, cached RE2 regex metadata, and budget/cardinality errors | — |
 | [`ratelimit`](docs/api.md#ratelimit) | Lock-free GCRA `Limiter`, blocking `Bandwidth` token bucket, and exponential `RetryPolicy` | — |
 | [`resourceguard`](docs/api.md#resourceguard) | Lock-free memory/disk watermark admission control, cgroup/RLIMIT_NOFILE startup guards, and pluggable `OffHeapMappedBytes` hook | — |
 | [`resultformat`](docs/api.md#resultformat) | Dependency-free compile-time-verified registry for fixed replicated completion grammar identifiers | — |
@@ -66,10 +70,13 @@ Requires Go 1.27 or newer.
 | [`settings`](docs/api.md#settings) | Typed GUC run-time settings registry with unit parsing, zero-alloc case-insensitive lookup, and layered precedence catalog | — |
 | [`storekey`](docs/api.md#storekey) | Immutable persistent 32-way hash trie with compact pointer-free `Location` leaves and path-copied updates | — |
 | [`suspendclock`](docs/api.md#suspendclock) | Suspend-aware elapsed clock (`CLOCK_BOOTTIME` on Linux, `CLOCK_MONOTONIC_RAW` on Darwin) | — |
+| [`swissagg`](docs/api.md#swissagg) | Pointer-free 16-way SwissTable int64 GROUP BY / DISTINCT aggregator with SIMD control-byte probing and `hyperexec` radix dispatch | `amd64`, `arm64` |
 | [`systemkey`](docs/api.md#systemkey) | Dependency-free compile-time-verified registry of contiguous 16-prefix hidden keyspace blocks | — |
 | [`tablename`](docs/api.md#tablename) | Reversible canonical hex filename encoding/decoding for logical table names with case-alias detection | — |
 | [`telemetry`](docs/api.md#telemetry) | Lightweight OpenTelemetry tracing with W3C Trace Context, binary RPC propagation, zero-alloc disabled spans, and async OTLP/HTTP JSON exporter | — |
 | [`textscan`](docs/api.md#textscan) | Read-only byte scanners, escape handling, and ASCII primitives | `amd64`, `arm64` |
+| [`topk`](docs/api.md#topk) | Total-order specs, `EpochSeen` deduplication, bounded heap helpers, and cancelable in-place `TopNFunc` | — |
+| [`vecbatch`](docs/api.md#vecbatch) | Pointer-free 1,024-row columnar vectors, selection masks, arithmetic, filter, and sum kernels | `amd64`, `arm64` |
 
 ## Benchmarks
 

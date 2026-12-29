@@ -1,6 +1,6 @@
 # Architecture
 
-`vibekit` contains 45 pure-Go leaf packages targeting Go 1.27 with three strict module invariants:
+`vibekit` contains 52 pure-Go leaf packages targeting Go 1.27 with three strict module invariants:
 
 1. **Zero cgo**: no cgo imports anywhere in the module.
 2. **Zero `unsafe`**: no `unsafe` imports in production or test code.
@@ -26,9 +26,12 @@ runtimeopt ──► golang.org/x/sys/unix
 settings   ──► bytemap
 suspendclock ─► golang.org/x/sys/unix
 telemetry  ──► bytemap
+hyperexec  ──► cores
+swissagg   ──► hyperexec
+topk       ──► qutil
 ```
 
-`binaryblit`, `bufpoison`, `bytemap`, `cores`, `cpufeatures`, `cpuwait`, `crc32c`, `fastconv`, `filterset`, `flatmap`, `pgproto`, `pgscan`, `processprofile`, `ratelimit`, `resultformat`, `rowlock`, `saslprep`, `sequence`, `serviceerrors`, `storekey`, `systemkey`, `tablename`, and `textscan` have zero internal or external package dependencies (note `cpufeatures` uses `golang.org/x/sys/cpu` on non-SIMD fallback paths).
+`binaryblit`, `bufpoison`, `bytemap`, `cores`, `cpufeatures`, `cpuwait`, `crc32c`, `fastconv`, `filterset`, `flatmap`, `germanstr`, `joinbloom`, `pgproto`, `pgscan`, `processprofile`, `qutil`, `ratelimit`, `resultformat`, `rowlock`, `saslprep`, `sequence`, `serviceerrors`, `storekey`, `systemkey`, `tablename`, `textscan`, and `vecbatch` have zero internal or external package dependencies (note `cpufeatures` uses `golang.org/x/sys/cpu` on non-SIMD fallback paths).
 
 Off-heap memory management is intentionally out of scope (`github.com/thesyncim/vibemem`). `bytemap` exposes the minimal `ArenaBackend` and `ArenaRegion` interfaces, `nodemem` exposes `SetOffHeapStats(func() OffHeapStats)`, and `resourceguard` exposes `SetOffHeapMappedBytes(func() uint64)` so callers can plug in off-heap or tracked heap arenas without introducing a dependency.
 
