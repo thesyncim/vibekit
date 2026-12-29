@@ -1,6 +1,6 @@
 # API Reference
 
-Exported surface across all 21 packages in `github.com/thesyncim/vibekit` (verified with `go doc -all`).
+Exported surface across all 25 packages in `github.com/thesyncim/vibekit` (verified with `go doc -all`).
 
 ## `bitmap`
 
@@ -109,6 +109,21 @@ Import: `github.com/thesyncim/vibekit/netpoll`
 
 - **Functions**: `WrapAdaptivePollConn(conn net.Conn) net.Conn` (adaptive non-blocking polling on `unix`; identity wrapper on `!unix`).
 
+## `nodemem`
+
+Import: `github.com/thesyncim/vibekit/nodemem`
+
+- **Constants**: `Quantum = int64(32 << 10)`, `SQLStateOutOfMemory = "53200"`.
+- **Errors**: `ErrConnectionMemory`, `ErrQueryMemory`, `ErrQueryShed`, `ErrRaftMemory`, `QueryShareError`.
+- **Types**:
+  - `Plan` — `PlanFor`, `Bytes`, `ClearBytes`, `Describe`, `Finite`, `GoHeapBytes`, `ReleaseBytes`, `SoftClearBytes`, `SoftTripBytes`, `TripBytes`
+  - `Ledger` — `NewLedger`, `Installed`, `Observe`, `Plan`, `PressureLevel`, `SetLogf`, `SetPressureCallback`, `SetSampler`, `Share`, `Stats`
+  - `Reservation` — `Active`, `Begin`, `Bytes`, `Epoch`, `Raise`, `RaiseOwned`, `Release`, `Shed`, `ShedSignal`
+  - `Share` — `Add`, `Limit`, `OverShare`, `Reclaim`, `ReclaimRuns`, `ReclaimedBytes`, `Refused`, `Release`, `ReserveAtLeast`, `SetReclaimer`, `TryReserve`, `TryReserveOrReclaim`, `Used`
+  - `OffHeapStats` (`Epoch`, `TotalLiveBytes`, `TotalLiveAllocs`, `TotalPeakBytes`, `TotalAllocs`, `TotalFrees`, `TotalDoubleFrees`, `TotalUseAfterClose`)
+  - `PressureCallback`, `PressureLevel` (`PressureNormal`, `PressureSoft`, `PressureCritical`), `ShareID` (`SharePageCache`, `ShareQuery`, `ShareConnection`, `ShareRaft`, `Shares`), `ShareMode`, `ShareSpec`, `Stats`
+- **Functions**: `BoundCovering`, `Install`, `SetOffHeapStats`.
+
 ## `orderedkey`
 
 Import: `github.com/thesyncim/vibekit/orderedkey`
@@ -147,6 +162,19 @@ Import: `github.com/thesyncim/vibekit/ratelimit`
   - `RetryPolicy` (`MaxAttempts`, `InitialDelay`, `MaxDelay`, `Jitter`, `IsRetryable`) — `DefaultRetryPolicy`, `Backoff`
 - **Functions**: `Now() int64`, `TransientIO(err error) bool`.
 
+## `resourceguard`
+
+Import: `github.com/thesyncim/vibekit/resourceguard`
+
+- **Constants**: `DefaultNodeDiskSoftPressurePct = 85`, `FDReserve = 1024`, `MaxMemoryFlagUsage`, `SQLStateDiskFull = "53100"`.
+- **Errors**: `ErrDiskProbeUnsupported`, `ErrDiskSoftPressure`, `ErrDiskWatermarkExceeded`, `ErrFDBudgetExceeded`, `ErrMemoryWatermarkExceeded`, `ErrResourceWatermarkExceeded`.
+- **Types**:
+  - `Guard` — `New`, `StartNode`, `InstalledGuard`, `AdmitRead`, `AdmitSchemaChange`, `AdmitWrite`, `AdmitWriteClass`, `DiskGuard`, `MaybeRefresh`, `NodeLedger`, `Refresh`, `Snapshot`
+  - `DiskSpaceGuard` — `NewDiskSpaceGuard`, `Admit`, `AdmitBulkWrite`, `AdmitCriticalWrite`, `AdmitUserWrite`, `DirSnapshots`, `HardClearBytes`, `MaybeRefresh`, `Refresh`, `Snapshot`, `SoftClearBytes`, `Tier`
+  - `DiskDirSnapshot`, `DiskPressureEvent`, `DiskSpaceOptions` (`NodeDiskSpaceOptions`), `DiskSpaceSnapshot`, `DiskStat`, `DiskTier` (`DiskTierNormal`, ...)
+  - `FDDemand`, `MemoryPlan` (`ConfigureProcessMemory`, `Describe`), `MemorySource` (`MemorySourceNone`, `MemorySourceResidentAnon`, `MemorySourceRuntimeMapped`, `MemorySourceInjected`), `Options`, `Snapshot`, `SpaceIntent`, `WriteClass`
+- **Functions**: `CgroupMemoryLimit`, `CheckDiskWatermark`, `CheckFDBudget`, `DerivedMaxMemoryBytes`, `FDSoftLimit`, `GoMemoryLimitFor`, `InstallGuard`, `NodeBoundBytes`, `OffHeapMappedBytes`, `OpenFDCount`, `RefreshCgroupMemoryLimit`, `SetOffHeapMappedBytes`.
+
 ## `rowlock`
 
 Import: `github.com/thesyncim/vibekit/rowlock`
@@ -173,6 +201,30 @@ Import: `github.com/thesyncim/vibekit/saslprep`
 
 - **Errors**: `ErrInvalidUTF8`, `ErrProhibited`, `ErrInvalidBidi`.
 - **Functions**: `Normalize(s string) (string, error)` (RFC 4013 SASLprep / RFC 3454 with zero-allocation printable ASCII fast path, Table B.1 deletion, Table C.1.2 space mapping, pure-Go NFKC subset covering Hangul/Latin-1/Latin Extended-A/fullwidth ASCII/common compatibility sequences, Tables C.1.2–C.9 prohibition checks, and RFC 3454 §6 bidi validation).
+
+## `sequence`
+
+Import: `github.com/thesyncim/vibekit/sequence`
+
+- **Errors**: `ErrBusy`, `ErrExhausted`, `ErrInvalid`, `ErrNotDefined`, `ErrNotFound`, `ErrOutOfRange`.
+- **Types**:
+  - `Options` (`HasDataType`, `DataType`, `HasIncrement`, `Increment`, `HasMinValue`, `NoMinValue`, `MinValue`, `HasMaxValue`, `NoMaxValue`, `MaxValue`, `HasStart`, `Start`, `HasRestart`, `HasRestartValue`, `RestartValue`, `HasCache`, `Cache`, `HasCycle`, `Cycle`, `HasOwnedBy`, `OwnedByNone`, `OwnedByTable`, `OwnedByColumn`)
+  - `State` — `Create`, `Alter`, `Merge`, `Validate`
+  - `Sequence` — `New`, `Change`, `Drop`, `ID`, `Is`, `Lock`, `Name`, `Next`, `Observe`, `Position`, `Reset`, `Set`, `Unlock`
+  - `Session` — `CurrVal`, `ExpectRows`, `Forget`, `LastVal`, `NextVal`, `SetVal`, `Settle`
+  - `Source`, `Store`
+- **Functions**: `NewID() uint64`, `TypeBounds(dataType string) (low, high int64)`.
+
+## `settings`
+
+Import: `github.com/thesyncim/vibekit/settings`
+
+- **Constants**: `MaxTransactionWriteBytes`, `SQLStateConfigurationLimitExceeded = "53400"`, `SQLStateInvalidParameterValue = "22023"`.
+- **Types**:
+  - `Setting` — `All`, `Lookup`, `BaseText`, `Bytes`, `Exceeded`, `FormatInt`, `Limit`, `Millis`, `MustDefault`, `Parse`, `Report`
+  - `Catalog` — `Clone`, `DropDatabase`, `DropRole`, `Empty`, `IsZero`, `Normalize`, `RenameRole`, `Reset`, `Resolve`, `Set`, `Validate`
+  - `Applied`, `Context` (`ContextInternal`, ...), `DBRoleEntry`, `Entry`, `Error`, `Flags` (`FlagReport`, ...), `Kind` (`KindBool`, ...), `LimitError`, `Source` (`SourceDefault`, ...), `Target`, `TargetKind` (`TargetSystem`, ...), `Unit` (`UnitNone`, ...), `Value`
+- **Functions**: `CheckAlter`, `CheckSet`, `IsCustomName`, `ParseBool`.
 
 ## `suspendclock`
 

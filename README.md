@@ -9,7 +9,7 @@ Zero-cgo, zero-`unsafe` Go 1.27 data-structure, codec, scanning, OS/IO, and conc
 ## Install
 
 ```bash
-go get github.com/thesyncim/vibekit@v0.3.1
+go get github.com/thesyncim/vibekit@v0.4.0
 ```
 
 Requires Go 1.27 or newer.
@@ -18,7 +18,7 @@ Requires Go 1.27 or newer.
 
 - [Documentation Index](docs/README.md)
 - [Architecture](docs/architecture.md) — memory layouts, SIMD dispatch, `ClearAVXUpperBits()`, concurrency contracts
-- [API Reference](docs/api.md) — exported surface across all 21 packages
+- [API Reference](docs/api.md) — exported surface across all 25 packages
 - [Testing & Benchmarks](docs/testing.md) — `-race`, `-tags bufpoison`, `GOEXPERIMENT=simd`, fuzz targets, cross-builds
 
 ## Packages
@@ -37,13 +37,17 @@ Requires Go 1.27 or newer.
 | [`filterset`](docs/api.md#filterset) | Flat, dense-ordinal `uint64` bitset with O(1) cached popcount and word-level window probes | `amd64`, `arm64` |
 | [`flatmap`](docs/api.md#flatmap) | Pure-Go, zero-`unsafe` open-addressed integer hash table, set, and inline 8-element `SmallSet` | — |
 | [`netpoll`](docs/api.md#netpoll) | Low-latency adaptive non-blocking socket polling wrapper for plain `*net.TCPConn` / `*net.UnixConn` | — |
+| [`nodemem`](docs/api.md#nodemem) | Finite node memory plan, 16-stripe lock-free share ledger, statement reservation/shedding, and pluggable `OffHeapStats` hook | — |
 | [`orderedkey`](docs/api.md#orderedkey) | Order-preserving byte encoding/decoding for typed JSON scalars with fail-closed decode | — |
 | [`pageio`](docs/api.md#pageio) | OS-level file preallocation, PostgreSQL-aligned WAL durability sync, and reusable `WriteBuffer` | — |
 | [`processprofile`](docs/api.md#processprofile) | Opt-in local CPU and execution-trace flight recorder controlled by environment variables | — |
 | [`ratelimit`](docs/api.md#ratelimit) | Lock-free GCRA `Limiter`, blocking `Bandwidth` token bucket, and exponential `RetryPolicy` | — |
+| [`resourceguard`](docs/api.md#resourceguard) | Lock-free memory/disk watermark admission control, cgroup/RLIMIT_NOFILE startup guards, and pluggable `OffHeapMappedBytes` hook | — |
 | [`rowlock`](docs/api.md#rowlock) | SQL row-lock strength conflict matrix, wait modes, lease TTL, and acquisition bitmaps | — |
 | [`runtimeopt`](docs/api.md#runtimeopt) | Opt-in Linux CPU affinity thread pinning and `GOMEMLIMIT`/`GOGC` tuning helpers | — |
 | [`saslprep`](docs/api.md#saslprep) | Pure-Go RFC 4013 SASLprep (RFC 3454) normalization with zero-alloc ASCII fast path | — |
+| [`sequence`](docs/api.md#sequence) | SQL sequence options, bounds/cycling state machine, batched store reservation, and session `currval`/`lastval` tracking | — |
+| [`settings`](docs/api.md#settings) | Typed GUC run-time settings registry with unit parsing, zero-alloc case-insensitive lookup, and layered precedence catalog | — |
 | [`suspendclock`](docs/api.md#suspendclock) | Suspend-aware elapsed clock (`CLOCK_BOOTTIME` on Linux, `CLOCK_MONOTONIC_RAW` on Darwin) | — |
 | [`textscan`](docs/api.md#textscan) | Read-only byte scanners, escape handling, and ASCII primitives | `amd64`, `arm64` |
 

@@ -1,6 +1,6 @@
 # Architecture
 
-`vibekit` contains 21 pure-Go leaf packages targeting Go 1.27 with three strict module invariants:
+`vibekit` contains 25 pure-Go leaf packages targeting Go 1.27 with three strict module invariants:
 
 1. **Zero cgo**: no cgo imports anywhere in the module.
 2. **Zero `unsafe`**: no `unsafe` imports in production or test code.
@@ -14,14 +14,17 @@ bitmap     ──► crc32c
 delta      ──► crc32c
 coremesh   ──► cpuwait
 netpoll    ──► cpuwait, cores, golang.org/x/sys/unix
+nodemem    ──► cpuwait
 pageio     ──► golang.org/x/sys/unix
+resourceguard ─► nodemem, golang.org/x/sys/unix
 runtimeopt ──► golang.org/x/sys/unix
+settings   ──► bytemap
 suspendclock ─► golang.org/x/sys/unix
 ```
 
-`bufpoison`, `bytemap`, `cores`, `cpuwait`, `crc32c`, `fastconv`, `filterset`, `flatmap`, `processprofile`, `ratelimit`, `rowlock`, `saslprep`, and `textscan` have zero internal or external package dependencies.
+`bufpoison`, `bytemap`, `cores`, `cpuwait`, `crc32c`, `fastconv`, `filterset`, `flatmap`, `processprofile`, `ratelimit`, `rowlock`, `saslprep`, `sequence`, and `textscan` have zero internal or external package dependencies.
 
-Off-heap memory management is intentionally out of scope (`github.com/thesyncim/vibemem`). `bytemap` exposes the minimal `ArenaBackend` and `ArenaRegion` interfaces so callers can plug in off-heap or tracked heap arenas without introducing a dependency.
+Off-heap memory management is intentionally out of scope (`github.com/thesyncim/vibemem`). `bytemap` exposes the minimal `ArenaBackend` and `ArenaRegion` interfaces, `nodemem` exposes `SetOffHeapStats(func() OffHeapStats)`, and `resourceguard` exposes `SetOffHeapMappedBytes(func() uint64)` so callers can plug in off-heap or tracked heap arenas without introducing a dependency.
 
 ## Memory Layouts & Zero-GC Design
 
@@ -71,6 +74,7 @@ Every `amd64` AVX2 kernel calls `archsimd.ClearAVXUpperBits()` before returning 
 | `cpuwait` | `amd64`, `arm64`, `!amd64 && !arm64` | Assembly `PAUSE` (`amd64`) / `YIELD` (`arm64`) hints; pure-Go fallback elsewhere. |
 | `netpoll` | `unix`, `!unix` | Adaptive non-blocking socket polling via `SyscallConn` and `golang.org/x/sys/unix` on Unix; identity wrapper on `!unix`. |
 | `pageio` | `darwin`, `linux`, `!darwin && !linux` | `F_FULLFSYNC` / `F_BARRIERFSYNC` / `F_PREALLOCATE` on Darwin; `fdatasync` / `fsync` / `fallocate` on Linux; `os.File.Sync` / `Truncate` / no-op prealloc elsewhere. `SyncDataFD` and `FullSyncFD` exist on `darwin` and `linux`. |
+| `resourceguard` | `linux`, `unix`, `!linux`, `!unix` | Cgroup v1/v2 memory limits and `/proc/self/status` `RssAnon` + `/proc/self/fd` on Linux; `Statfs` and `RLIMIT_NOFILE` on Unix; portable `runtime/metrics` fallback elsewhere. |
 | `runtimeopt` | `linux`, `!linux` | `sched_setaffinity` pinning on Linux; `runtime.LockOSThread()` returning `pinned=false, err=nil` elsewhere. |
 | `suspendclock` | `linux`, `darwin`, `!linux && !darwin` | `CLOCK_BOOTTIME` on Linux, `CLOCK_MONOTONIC_RAW` (`mach_continuous_time`) on Darwin; `max(monotonic, wall)` fallback elsewhere. |
 
@@ -90,12 +94,16 @@ Every `amd64` AVX2 kernel calls `archsimd.ClearAVXUpperBits()` before returning 
 | `filterset` | Safe for concurrent read-only access once populated; callers must not mutate concurrently with reads. A `nil` `*FilterSet` is valid for reads and represents an empty set. |
 | `flatmap` | Not safe for concurrent use. Zero value of `Table`, `Set`, and `SmallSet` is ready for use. |
 | `netpoll` | Follows `net.Conn` concurrency semantics (safe for concurrent Read and Write from separate goroutines). |
+| `nodemem` | `Ledger`, `Share`, `Install`/`Installed`, and `SetOffHeapStats` are safe for concurrent use (lock-free atomic/credit-stripe hot paths). `Reservation` is single-statement/goroutine. |
 | `orderedkey` | Pure append-style encoders/decoders; safe for concurrent use with distinct destination buffers. |
 | `pageio` | WAL sync method setters/getters are atomic and safe concurrently. `WriteBuffer` is single-goroutine. |
 | `processprofile` | Process-local opt-in profiler; returned `stop` function is idempotent and safe to call once or multiple times. |
 | `ratelimit` | `Limiter` and `Bandwidth` are lock-free/concurrent-safe (`nil` `*Bandwidth` is unlimited). `Backoff` is per-retry-loop state. |
+| `resourceguard` | `Guard`, `DiskSpaceGuard`, `InstallGuard`/`InstalledGuard`, and `SetOffHeapMappedBytes` are safe for concurrent use (atomic loads on steady-state admit paths). |
 | `rowlock` | Pure value types and helper functions; `SetAcquired`/`Acquired` require external sync if sharing a bitmap across writers. |
 | `runtimeopt` | `PinCore` operates on the calling goroutine's OS thread and returns an idempotent `unlock` func. `Tune` calls `debug.SetMemoryLimit`/`SetGCPercent`. |
 | `saslprep` | Pure stateless function (`Normalize`); safe for concurrent use with zero-allocation printable ASCII fast path. |
+| `sequence` | `Sequence` is safe for concurrent use across sessions; `Session` uses atomic `lastVal` for concurrent reads and is intended for one session at a time. |
+| `settings` | Registry (`Lookup`, `All`, `ParseBool`, `CheckSet`, `CheckAlter`) is immutable and safe for concurrent use. `Catalog` requires external synchronization for concurrent mutation. |
 | `suspendclock` | Safe for concurrent use. |
 | `textscan` | Pure read-only scanners and byte helpers; safe for concurrent use. |
