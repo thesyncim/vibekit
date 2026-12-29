@@ -1,6 +1,6 @@
 # Architecture
 
-`vibekit` contains 20 pure-Go leaf packages targeting Go 1.27 with three strict module invariants:
+`vibekit` contains 21 pure-Go leaf packages targeting Go 1.27 with three strict module invariants:
 
 1. **Zero cgo**: no cgo imports anywhere in the module.
 2. **Zero `unsafe`**: no `unsafe` imports in production or test code.
@@ -19,7 +19,7 @@ runtimeopt ──► golang.org/x/sys/unix
 suspendclock ─► golang.org/x/sys/unix
 ```
 
-`bufpoison`, `bytemap`, `cores`, `cpuwait`, `crc32c`, `fastconv`, `filterset`, `flatmap`, `processprofile`, `ratelimit`, `rowlock`, and `textscan` have zero internal or external package dependencies.
+`bufpoison`, `bytemap`, `cores`, `cpuwait`, `crc32c`, `fastconv`, `filterset`, `flatmap`, `processprofile`, `ratelimit`, `rowlock`, `saslprep`, and `textscan` have zero internal or external package dependencies.
 
 Off-heap memory management is intentionally out of scope (`github.com/thesyncim/vibemem`). `bytemap` exposes the minimal `ArenaBackend` and `ArenaRegion` interfaces so callers can plug in off-heap or tracked heap arenas without introducing a dependency.
 
@@ -96,5 +96,6 @@ Every `amd64` AVX2 kernel calls `archsimd.ClearAVXUpperBits()` before returning 
 | `ratelimit` | `Limiter` and `Bandwidth` are lock-free/concurrent-safe (`nil` `*Bandwidth` is unlimited). `Backoff` is per-retry-loop state. |
 | `rowlock` | Pure value types and helper functions; `SetAcquired`/`Acquired` require external sync if sharing a bitmap across writers. |
 | `runtimeopt` | `PinCore` operates on the calling goroutine's OS thread and returns an idempotent `unlock` func. `Tune` calls `debug.SetMemoryLimit`/`SetGCPercent`. |
+| `saslprep` | Pure stateless function (`Normalize`); safe for concurrent use with zero-allocation printable ASCII fast path. |
 | `suspendclock` | Safe for concurrent use. |
 | `textscan` | Pure read-only scanners and byte helpers; safe for concurrent use. |

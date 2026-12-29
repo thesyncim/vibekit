@@ -11,7 +11,7 @@ GOEXPERIMENT=simd go test -count=1 ./...
 go test -tags bufpoison -count=1 ./bufpoison
 ```
 
-Runnable `Example*` doc tests are included in `bitmap`, `bytemap`, `coremesh`, `cpuwait`, `crc32c`, `delta`, `filterset`, `flatmap`, `orderedkey`, `pageio`, `ratelimit`, `rowlock`, and `textscan`, and execute as part of `go test ./...`.
+Runnable `Example*` doc tests are included in `bitmap`, `bytemap`, `coremesh`, `cpuwait`, `crc32c`, `delta`, `filterset`, `flatmap`, `orderedkey`, `pageio`, `ratelimit`, `rowlock`, `saslprep`, and `textscan`, and execute as part of `go test ./...`.
 
 ## Fuzz Targets
 

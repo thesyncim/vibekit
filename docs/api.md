@@ -1,6 +1,6 @@
 # API Reference
 
-Exported surface across all 20 packages in `github.com/thesyncim/vibekit` (verified with `go doc -all`).
+Exported surface across all 21 packages in `github.com/thesyncim/vibekit` (verified with `go doc -all`).
 
 ## `bitmap`
 
@@ -166,6 +166,13 @@ Import: `github.com/thesyncim/vibekit/runtimeopt`
   - `Config` (`OffHeapHeavy`, `MemoryLimitBytes`, `OffHeapGOGC`)
   - `Report` (`AppliedMemoryLimit`, `MemoryLimitSource`, `AppliedGOGC`, `GOGCSource`, `AsyncPreemptOff`)
 - **Functions**: `PinCore(core int) (unlock func(), pinned bool, err error)` (affinity pinning on `linux`; thread lock only elsewhere), `Tune(cfg Config) Report`.
+
+## `saslprep`
+
+Import: `github.com/thesyncim/vibekit/saslprep`
+
+- **Errors**: `ErrInvalidUTF8`, `ErrProhibited`, `ErrInvalidBidi`.
+- **Functions**: `Normalize(s string) (string, error)` (RFC 4013 SASLprep / RFC 3454 with zero-allocation printable ASCII fast path, Table B.1 deletion, Table C.1.2 space mapping, pure-Go NFKC subset covering Hangul/Latin-1/Latin Extended-A/fullwidth ASCII/common compatibility sequences, Tables C.1.2–C.9 prohibition checks, and RFC 3454 §6 bidi validation).
 
 ## `suspendclock`
 

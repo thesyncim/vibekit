@@ -9,7 +9,7 @@ Zero-cgo, zero-`unsafe` Go 1.27 data-structure, codec, scanning, OS/IO, and conc
 ## Install
 
 ```bash
-go get github.com/thesyncim/vibekit@v0.3.0
+go get github.com/thesyncim/vibekit@v0.3.1
 ```
 
 Requires Go 1.27 or newer.
@@ -18,7 +18,7 @@ Requires Go 1.27 or newer.
 
 - [Documentation Index](docs/README.md)
 - [Architecture](docs/architecture.md) — memory layouts, SIMD dispatch, `ClearAVXUpperBits()`, concurrency contracts
-- [API Reference](docs/api.md) — exported surface across all 20 packages
+- [API Reference](docs/api.md) — exported surface across all 21 packages
 - [Testing & Benchmarks](docs/testing.md) — `-race`, `-tags bufpoison`, `GOEXPERIMENT=simd`, fuzz targets, cross-builds
 
 ## Packages
@@ -43,6 +43,7 @@ Requires Go 1.27 or newer.
 | [`ratelimit`](docs/api.md#ratelimit) | Lock-free GCRA `Limiter`, blocking `Bandwidth` token bucket, and exponential `RetryPolicy` | — |
 | [`rowlock`](docs/api.md#rowlock) | SQL row-lock strength conflict matrix, wait modes, lease TTL, and acquisition bitmaps | — |
 | [`runtimeopt`](docs/api.md#runtimeopt) | Opt-in Linux CPU affinity thread pinning and `GOMEMLIMIT`/`GOGC` tuning helpers | — |
+| [`saslprep`](docs/api.md#saslprep) | Pure-Go RFC 4013 SASLprep (RFC 3454) normalization with zero-alloc ASCII fast path | — |
 | [`suspendclock`](docs/api.md#suspendclock) | Suspend-aware elapsed clock (`CLOCK_BOOTTIME` on Linux, `CLOCK_MONOTONIC_RAW` on Darwin) | — |
 | [`textscan`](docs/api.md#textscan) | Read-only byte scanners, escape handling, and ASCII primitives | `amd64`, `arm64` |
 
