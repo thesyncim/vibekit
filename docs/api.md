@@ -92,6 +92,13 @@ Import: `github.com/thesyncim/vibekit/fastconv`
 - **Variables**: `DigitPairs [200]byte`.
 - **Functions**: `AppendInt64`, `AppendUint64`, `FastDaysFromCivil`, `ParseFloat64Fast`, `ParseUint64Fast`, `SWARIs4Digits`, `SWARIs8Digits`, `SWARMatchByte`, `SWARParse4DigitsLE`, `SWARParse8DigitsLE`.
 
+## `filelock`
+
+Import: `github.com/thesyncim/vibekit/filelock`
+
+- **Errors**: `ErrInvalidFile`, `ErrWriterLocked`, `ErrWriterLockUnsupported`.
+- **Functions**: `LockWriter(file *os.File) error`, `LockWriterUntil(file *os.File, ctx context.Context, deadline time.Time) error`, `UnlockWriter(file *os.File) error`.
+
 ## `filterset`
 
 Import: `github.com/thesyncim/vibekit/filterset`
@@ -125,6 +132,36 @@ Import: `github.com/thesyncim/vibekit/histcheck`
   - `Result` — `CheckHistory`, `CheckSerializable`, `Count`, `First`, `Has`
 - **Functions**: `MarshalOp`, `WriteJSONLines`.
 
+## `holepunch`
+
+Import: `github.com/thesyncim/vibekit/holepunch`
+
+- **Constants**: `CandidateRuns = 64`, `SelectedCalls = 6`, `SelectedBytes = 20 << 20`, `MaxAttempts = 4`, `CandidateWindow = 1024`, `SourceCount = 3`, `FairBytes`, `OffsetSweepDone`, `CompletionSlots = 2048`, `MinBackoff = 100ms`, `MaxBackoff = 30s`.
+- **Errors**: `ErrCorruptExtent`.
+- **Types**:
+  - `Extent` (`Offset`, `Length`, `RetiredGeneration uint64`), `Cursor` (`After Extent`), `PunchFunc`, `AppendPendingFunc`, `Metrics`, `Batch`, `BatchInput`
+  - `Scheduler` — `AbsorbedCursor`, `CanRun`, `ClearCompletions`, `Completed`, `Disabled`, `Discover`, `Execute`, `Generation`, `InBackoff`, `Metrics`, `PendingCursor`, `PunchConstituents`, `PunchExtent`, `RecordGeneration`, `RememberCompletion`, `ResetAbsorbedCursor`, `ReusableCursor`, `RewindReusable`, `SetBaseBackoff`, `SetCandidateFencedHook`, `SetCursors`, `SetNowFunc`, `SetPunchFunc`.
+- **Functions**: `Adjacent`, `AppendIndexWindow`, `AppendOffsetWindow`, `CandidatePrefix`, `PunchHole`, `RunContinues`, `ValidateExtent`.
+
+## `iouring`
+
+Import: `github.com/thesyncim/vibekit/iouring`
+
+- **Constants**: `CQEFlagMore`, `PollIn`, `PollOut`, `PollErr`, `PollHup`, `MsgRingWakeUserData`.
+- **Errors**: `ErrBufferBusy`, `ErrClosed`, `ErrInvalidWrite`, `ErrOverflow`, `ErrQueueFull`, `ErrUnavailable`, `ErrUnsupported`.
+- **Types**:
+  - `Completion` (`UserData`, `Result`, `Flags`) — `Err() error`
+  - `Config` (`Entries`, `SingleIssuer`, `SQPoll`, `SQThreadIdleMS`, `SQThreadCPU`, `DeferTaskRun`, `AllocArena`, `ReleaseArena`)
+  - `Features`, `Write` (`Offset`, `Length`, `Buffer`, `FrameIndex`, `FrameNative`)
+  - `Ring` — `Open`, `OpenReactorRing`, `Available`, `Buffer`, `Close`, `CloseFDForIdleMultishot`, `CloseWakeEventFD`, `DrainWakeEventFD`, `FD`, `Features`, `OpenWakeEventFD`, `PendingCompletions`, `Pop`, `PopBatch`, `PrepareDataSync`, `PrepareMsgRing`, `PreparePollAdd`, `PreparePollRemove`, `PrepareReadArena`, `PrepareSync`, `PrepareTimeout`, `PrepareWriteBytes`, `PrepareWriteFixed`, `PrepareWriteFixedDataSync`, `PrepareWriteVectorDataSync`, `RegisterBuffers`, `RegisterFiles`, `SignalWakeEventFD`, `SubmissionCapacity`, `SubmitAndWait`, `UseReadArena`, `VectorWriteCapacity`.
+- **Functions**: `SetupUnavailable`, `ValidateWrite`, `WriteBytes`.
+
+## `keyhash`
+
+Import: `github.com/thesyncim/vibekit/keyhash`
+
+- **Functions**: `KeyHashBytes(storeID [16]byte, key []byte) uint64`.
+
 ## `netpoll`
 
 Import: `github.com/thesyncim/vibekit/netpoll`
@@ -156,6 +193,12 @@ Import: `github.com/thesyncim/vibekit/orderedkey`
   - `Kind` (`KindNull`, `KindBool`, `KindNumber`, `KindString`)
   - `Component` (`Kind`, `Bool`, `Descending`, `PayloadStart`, `PayloadEnd`)
 - **Functions**: `AppendBool`, `AppendInt64Ascending`, `AppendJSONString`, `AppendNull`, `AppendNumber`, `AppendNumberString`, `AppendString`, `AppendStringString`, `AscendingNumberEnd`, `DecodeComponent`, `JSONStringEncodedSize`, `NumberEncodedSize`, `SmallInteger`, `StringEncodedSize`.
+
+## `pagechecksum`
+
+Import: `github.com/thesyncim/vibekit/pagechecksum`
+
+- **Functions**: `Checksum(data []byte) uint32`.
 
 ## `pageio`
 

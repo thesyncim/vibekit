@@ -32,6 +32,9 @@ jobs:
           go test -run=^$ -fuzz=FuzzBitmapOps -fuzztime=2s ./bitmap
           go test -run=^$ -fuzz=FuzzTablenameRoundTrip -fuzztime=2s ./tablename
           go test -run=^$ -fuzz=FuzzTraceContext -fuzztime=2s ./telemetry
+          go test -run=^$ -fuzz=FuzzKeyHashBytes -fuzztime=2s ./keyhash
+          go test -run=^$ -fuzz=FuzzChecksum -fuzztime=2s ./pagechecksum
+          go test -run=^$ -fuzz=FuzzAppendOffsetWindow -fuzztime=2s ./holepunch
 
   cross-build:
     runs-on: ubuntu-latest

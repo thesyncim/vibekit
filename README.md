@@ -1,15 +1,15 @@
 # vibekit
 
-Zero-cgo, zero-`unsafe` Go 1.27 data-structure, codec, scanning, OS/IO, and concurrency primitives extracted from [VibeDB](https://github.com/thesyncim/vibedb).
+Zero-cgo Go 1.27 data-structure, codec, scanning, OS/IO, and concurrency primitives extracted from [VibeDB](https://github.com/thesyncim/vibedb).
 
-- **Zero cgo**, **zero `unsafe`**, minimal pure-Go dependency (`golang.org/x/sys` for low-level OS syscalls in `netpoll`, `pageio`, `runtimeopt`, and `suspendclock`).
+- **Zero cgo**, minimal pure-Go dependency (`golang.org/x/sys` for low-level OS syscalls in `filelock`, `holepunch`, `iouring`, `netpoll`, `pageio`, `runtimeopt`, and `suspendclock`). Most packages are zero-`unsafe`; `holepunch` (Darwin `F_PUNCHHOLE`), `iouring` (Linux `io_uring` UAPI/mmap), and SIMD `pagechecksum` (`archsimd` loads) isolate minimal pure-Go `unsafe` behind narrow bounds-checked helpers.
 - **Go 1.27 SIMD**: optional `GOEXPERIMENT=simd` acceleration via `simd/archsimd` on `amd64` (AVX2, exiting via `archsimd.ClearAVXUpperBits()`) and `arm64` (NEON), with pure-Go fallbacks everywhere else.
 - **Zero-GC hot paths**: pointer-free flat hash tables, SWAR byte-keyed arenas, adaptive bitmaps, MVCC visibility bitsets, ordered key codecs, and zero-allocation numeric/text helpers.
 
 ## Install
 
 ```bash
-go get github.com/thesyncim/vibekit@v0.5.0
+go get github.com/thesyncim/vibekit@v0.6.0
 ```
 
 Requires Go 1.27 or newer.
@@ -18,7 +18,7 @@ Requires Go 1.27 or newer.
 
 - [Documentation Index](docs/README.md)
 - [Architecture](docs/architecture.md) — memory layouts, SIMD dispatch, `ClearAVXUpperBits()`, concurrency contracts
-- [API Reference](docs/api.md) — exported surface across all 34 packages
+- [API Reference](docs/api.md) — exported surface across all 39 packages
 - [Testing & Benchmarks](docs/testing.md) — `-race`, `-tags bufpoison`, `GOEXPERIMENT=simd`, fuzz targets, cross-builds
 
 ## Packages
@@ -35,12 +35,17 @@ Requires Go 1.27 or newer.
 | [`crc32c`](docs/api.md#crc32c) | Shared Castagnoli CRC-32C table and checksum helpers | — |
 | [`delta`](docs/api.md#delta) | Sparse MVCC visibility-delta bitset with MVB1 CRC-32C framing and clean-leaf `ScanSum` kernel | `amd64`, `arm64` |
 | [`fastconv`](docs/api.md#fastconv) | Zero-allocation numeric formatting/parsing, calendar, and SWAR byte-scanning helpers (used by `orderedkey`) | — |
+| [`filelock`](docs/api.md#filelock) | Single-writer advisory file locking (`flock` / `LockFileEx`) with weak-identity in-process registry and bounded contention waiting | — |
 | [`filterset`](docs/api.md#filterset) | Flat, dense-ordinal `uint64` bitset with O(1) cached popcount and word-level window probes | `amd64`, `arm64` |
 | [`flatmap`](docs/api.md#flatmap) | Pure-Go, zero-`unsafe` open-addressed integer hash table, set, and inline 8-element `SmallSet` | — |
 | [`histcheck`](docs/api.md#histcheck) | Pure-Go transactional history checker for linearizability, snapshot consistency, and serializability (Adya G1a/G2) with self-contained HLC `Timestamp` | — |
+| [`holepunch`](docs/api.md#holepunch) | Bounded, fair three-source sparse-file deallocation scheduler (`fallocate` / `F_PUNCHHOLE`) with completion tracking, partial extents, and backoff | — |
+| [`iouring`](docs/api.md#iouring) | Bounded single-owner pure-Go Linux `io_uring` ring for fixed writes, vectored durable writes, arena reads, fsync, poll, timeout, and `msg_ring` | — |
+| [`keyhash`](docs/api.md#keyhash) | Deterministic zero-allocation SipHash-1-3 64-bit keyed document-key hash | — |
 | [`netpoll`](docs/api.md#netpoll) | Low-latency adaptive non-blocking socket polling wrapper for plain `*net.TCPConn` / `*net.UnixConn` | — |
 | [`nodemem`](docs/api.md#nodemem) | Finite node memory plan, 16-stripe lock-free share ledger, statement reservation/shedding, and pluggable `OffHeapStats` hook | — |
 | [`orderedkey`](docs/api.md#orderedkey) | Order-preserving byte encoding/decoding for typed JSON scalars with fail-closed decode | — |
+| [`pagechecksum`](docs/api.md#pagechecksum) | Castagnoli CRC-32C page checksums with AVX-512 VPCLMULQDQ, AVX PCLMULQDQ, and ARM64 PMULL SIMD acceleration | `amd64`, `arm64` |
 | [`pageio`](docs/api.md#pageio) | OS-level file preallocation, PostgreSQL-aligned WAL durability sync, and reusable `WriteBuffer` | — |
 | [`pgv3enc`](docs/api.md#pgv3enc) | Zero-allocation, mid-stack-inlinable PostgreSQL v3 DataRow (`'D'`) wire encoding primitives built on `fastconv` | — |
 | [`processprofile`](docs/api.md#processprofile) | Opt-in local CPU and execution-trace flight recorder controlled by environment variables | — |
@@ -93,6 +98,14 @@ Measured on **Apple M4 Max** (`darwin/arm64`, `go1.27.0`, `GOEXPERIMENT=simd`, `
 | `telemetry` `StartSpanSampled` | `977.6 ns/op` | — | `568 B/op, 6 allocs` |
 | `telemetry` `ParseTracestate/canonical` | `805.8 ns/op` | — | `0 B/op, 0 allocs` |
 | `telemetry` `ParseTracestate/padded` | `932.9 ns/op` | — | `64 B/op, 1 alloc` |
+| `keyhash` `KeyHashBytes/8B` | `60.50 ns/op` (`132.24 MB/s`) | — | `0 B/op, 0 allocs` |
+| `keyhash` `KeyHashBytes/32B` | `96.44 ns/op` (`331.81 MB/s`) | — | `0 B/op, 0 allocs` |
+| `keyhash` `KeyHashBytes/128B` | `305.5 ns/op` (`419.01 MB/s`) | — | `0 B/op, 0 allocs` |
+| `keyhash` `KeyHashBytes/1024B` | `2,819 ns/op` (`363.27 MB/s`) | — | `0 B/op, 0 allocs` |
+| `pagechecksum` `Checksum/256B` vs `crc32c` | `88.64 ns/op` (`2,887.99 MB/s`) | `167.9 ns/op` (`1,524.41 MB/s`) | `0 B/op, 0 allocs` vs `0 B/op, 0 allocs` |
+| `pagechecksum` `Checksum/1024B` vs `crc32c` | `279.8 ns/op` (`3,660.00 MB/s`) | `1,063 ns/op` (`963.45 MB/s`) | `0 B/op, 0 allocs` vs `0 B/op, 0 allocs` |
+| `pagechecksum` `Checksum/4096B` vs `crc32c` | `706.7 ns/op` (`5,796.28 MB/s`) | `6,209 ns/op` (`659.68 MB/s`) | `0 B/op, 0 allocs` vs `0 B/op, 0 allocs` |
+| `pagechecksum` `Checksum/65536B` vs `crc32c` | `21,087 ns/op` (`3,107.93 MB/s`) | `111,477 ns/op` (`587.89 MB/s`) | `0 B/op, 0 allocs` vs `0 B/op, 0 allocs` |
 
 ## Testing
 

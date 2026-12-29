@@ -11,7 +11,7 @@ GOEXPERIMENT=simd go test -count=1 ./...
 go test -tags bufpoison -count=1 ./bufpoison
 ```
 
-Runnable `Example*` doc tests are included in `bitmap`, `bytemap`, `coremesh`, `cpuwait`, `crc32c`, `delta`, `filterset`, `flatmap`, `histcheck`, `nodemem`, `orderedkey`, `pageio`, `pgv3enc`, `ratelimit`, `resourceguard`, `resultformat`, `rowlock`, `saslprep`, `sequence`, `serviceerrors`, `settings`, `storekey`, `systemkey`, `tablename`, `telemetry`, and `textscan`, and execute as part of `go test ./...`.
+Runnable `Example*` doc tests are included in `bitmap`, `bytemap`, `coremesh`, `cpuwait`, `crc32c`, `delta`, `filelock`, `filterset`, `flatmap`, `histcheck`, `holepunch`, `iouring`, `keyhash`, `nodemem`, `orderedkey`, `pagechecksum`, `pageio`, `pgv3enc`, `ratelimit`, `resourceguard`, `resultformat`, `rowlock`, `saslprep`, `sequence`, `serviceerrors`, `settings`, `storekey`, `systemkey`, `tablename`, `telemetry`, and `textscan`, and execute as part of `go test ./...`.
 
 ## Fuzz Targets
 
@@ -20,9 +20,12 @@ Runnable `Example*` doc tests are included in `bitmap`, `bytemap`, `coremesh`, `
 | `bitmap` | `FuzzBitmapOps` | VBM1 marshal/unmarshal round-trip, `AndInto` vs set intersection oracle, fail-closed decode of arbitrary bytes |
 | `filterset` | `FuzzFilterSetSIMD` | SIMD/scalar parity across word lengths and operations |
 | `flatmap` | `FuzzFlatMapModel` | Differential model test of `Table[uint64, uint64]` against Go `map[uint64]uint64` (including key `0`, `PutIfAbsent`, `DeleteGet`, `Reserve`, `Reset`) |
+| `holepunch` | `FuzzAppendOffsetWindow` | Cursor monotonicity and limit bounds for offset-sorted extent windowing |
+| `keyhash` | `FuzzKeyHashBytes` | Differential parity of SipHash-1-3 against an independent reference implementation |
 | `orderedkey` | `FuzzDecodeKey` | Fail-closed decoding of arbitrary byte slices |
 | `orderedkey` | `FuzzSmallInteger` | `SmallInteger` parity with decimal encoding |
 | `orderedkey` | `FuzzOrderedKeyRoundTrip` | String and number round-trips in both `Ascending` and `Descending` directions, `AppendInt64Ascending`, `AscendingNumberEnd`, and fail-closed decoding |
+| `pagechecksum` | `FuzzChecksum` | Bit-identical parity between SIMD/PMULL/PCLMUL/VPCLMUL and `crc32c.Checksum` across arbitrary inputs |
 | `tablename` | `FuzzTablenameRoundTrip` | Canonical hex filename round-trip, validity parity, and fail-closed `Decode`/`DecodeJournal`/`*CaseAlias` handling |
 | `telemetry` | `FuzzTraceContext` | Fail-closed W3C `traceparent`/`tracestate` parsing and binary RPC carrier round-trip |
 
@@ -37,6 +40,9 @@ go test -run=^$ -fuzz=FuzzDecodeKey -fuzztime=2s ./orderedkey
 go test -run=^$ -fuzz=FuzzSmallInteger -fuzztime=2s ./orderedkey
 go test -run=^$ -fuzz=FuzzTablenameRoundTrip -fuzztime=2s ./tablename
 go test -run=^$ -fuzz=FuzzTraceContext -fuzztime=2s ./telemetry
+go test -run=^$ -fuzz=FuzzKeyHashBytes -fuzztime=2s ./keyhash
+go test -run=^$ -fuzz=FuzzChecksum -fuzztime=2s ./pagechecksum
+go test -run=^$ -fuzz=FuzzAppendOffsetWindow -fuzztime=2s ./holepunch
 ```
 
 ## Benchmarks

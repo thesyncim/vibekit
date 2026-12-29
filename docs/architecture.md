@@ -78,6 +78,10 @@ Every `amd64` AVX2 kernel calls `archsimd.ClearAVXUpperBits()` before returning 
 | `netpoll` | `unix`, `!unix` | Adaptive non-blocking socket polling via `SyscallConn` and `golang.org/x/sys/unix` on Unix; identity wrapper on `!unix`. |
 | `pageio` | `darwin`, `linux`, `!darwin && !linux` | `F_FULLFSYNC` / `F_BARRIERFSYNC` / `F_PREALLOCATE` on Darwin; `fdatasync` / `fsync` / `fallocate` on Linux; `os.File.Sync` / `Truncate` / no-op prealloc elsewhere. `SyncDataFD` and `FullSyncFD` exist on `darwin` and `linux`. |
 | `resourceguard` | `linux`, `unix`, `!linux`, `!unix` | Cgroup v1/v2 memory limits and `/proc/self/status` `RssAnon` + `/proc/self/fd` on Linux; `Statfs` and `RLIMIT_NOFILE` on Unix; portable `runtime/metrics` fallback elsewhere. |
+| `filelock` | `unix`, `windows`, other | `flock(LOCK_EX\|LOCK_NB)` on Unix; `LockFileEx` on Windows; `ErrWriterLockUnsupported` elsewhere. |
+| `holepunch` | `linux`, `darwin`, `!linux && !darwin` | `fallocate(FALLOC_FL_PUNCH_HOLE\|FALLOC_FL_KEEP_SIZE)` on Linux; `fcntl(F_PUNCHHOLE)` on Darwin; unsupported stub elsewhere. |
+| `iouring` | `linux && (amd64\|arm64\|riscv64\|loong64)`, other | Direct pure-Go Linux `io_uring` syscalls and mmap rings; `ErrUnavailable` stub elsewhere. |
+| `pagechecksum` | `amd64`, `arm64` (`GOEXPERIMENT=simd`), std | AVX-512 VPCLMULQDQ / 8-stream AVX PCLMULQDQ on `amd64`; 4- and 9-stream PMULL on `arm64`; `crc32c.Checksum` elsewhere. |
 | `runtimeopt` | `linux`, `!linux` | `sched_setaffinity` pinning on Linux; `runtime.LockOSThread()` returning `pinned=false, err=nil` elsewhere. |
 | `suspendclock` | `linux`, `darwin`, `!linux && !darwin` | `CLOCK_BOOTTIME` on Linux, `CLOCK_MONOTONIC_RAW` (`mach_continuous_time`) on Darwin; `max(monotonic, wall)` fallback elsewhere. |
 
@@ -95,12 +99,17 @@ Every `amd64` AVX2 kernel calls `archsimd.ClearAVXUpperBits()` before returning 
 | `crc32c` | Safe for concurrent use (`Table` is initialized once at package init). |
 | `delta` | Concurrent read-only snapshots (`Read`, `ScanSum`) are safe while no writer mutates the bitset; mutations (`Update`, `Delete`, `AdvanceHorizon`) require external synchronization. |
 | `fastconv` | Pure stateless functions; safe for concurrent use. |
+| `filelock` | Safe for concurrent use (mutex-protected weak-identity process registry; contention waits release the mutex). |
 | `filterset` | Safe for concurrent read-only access once populated; callers must not mutate concurrently with reads. A `nil` `*FilterSet` is valid for reads and represents an empty set. |
 | `flatmap` | Not safe for concurrent use. Zero value of `Table`, `Set`, and `SmallSet` is ready for use. |
 | `histcheck` | Pure checking functions (`CheckHistory`, `CheckSerializable`); safe for concurrent use on distinct/immutable histories. |
+| `holepunch` | `Scheduler` mutating calls are serialized by the caller's writer lock; `Metrics()` reads atomics safely. `Discover` runs under a reader fence; `Execute` runs after releasing it. |
+| `iouring` | Single-owner `Ring` (no callbacks, no goroutines); lock the goroutine to one OS thread when `SingleIssuer` is enabled. |
+| `keyhash` | Pure stateless function (`KeyHashBytes`); safe for concurrent use with zero allocations. |
 | `netpoll` | Follows `net.Conn` concurrency semantics (safe for concurrent Read and Write from separate goroutines). |
 | `nodemem` | `Ledger`, `Share`, `Install`/`Installed`, and `SetOffHeapStats` are safe for concurrent use (lock-free atomic/credit-stripe hot paths). `Reservation` is single-statement/goroutine. |
 | `orderedkey` | Pure append-style encoders/decoders; safe for concurrent use with distinct destination buffers. |
+| `pagechecksum` | Pure stateless function (`Checksum`); safe for concurrent use with zero allocations. |
 | `pageio` | WAL sync method setters/getters are atomic and safe concurrently. `WriteBuffer` is single-goroutine. |
 | `pgv3enc` | Pure stateless append helpers; safe for concurrent use with distinct destination buffers. |
 | `processprofile` | Process-local opt-in profiler; returned `stop` function is idempotent and safe to call once or multiple times. |
