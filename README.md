@@ -1,15 +1,15 @@
 # vibekit
 
-Zero-cgo, zero-`unsafe`, zero-dependency Go 1.27 data-structure, codec, and scanning primitives extracted from [VibeDB](https://github.com/thesyncim/vibedb).
+Zero-cgo, zero-`unsafe` Go 1.27 data-structure, codec, scanning, OS/IO, and concurrency primitives extracted from [VibeDB](https://github.com/thesyncim/vibedb).
 
-- **Zero cgo**, **zero `unsafe`**, **zero external dependencies** (standard library only).
+- **Zero cgo**, **zero `unsafe`**, minimal pure-Go dependency (`golang.org/x/sys` for low-level OS syscalls in `netpoll`, `pageio`, `runtimeopt`, and `suspendclock`).
 - **Go 1.27 SIMD**: optional `GOEXPERIMENT=simd` acceleration via `simd/archsimd` on `amd64` (AVX2, exiting via `archsimd.ClearAVXUpperBits()`) and `arm64` (NEON), with pure-Go fallbacks everywhere else.
 - **Zero-GC hot paths**: pointer-free flat hash tables, SWAR byte-keyed arenas, adaptive bitmaps, MVCC visibility bitsets, ordered key codecs, and zero-allocation numeric/text helpers.
 
 ## Install
 
 ```bash
-go get github.com/thesyncim/vibekit@v0.1.0
+go get github.com/thesyncim/vibekit@v0.3.0
 ```
 
 Requires Go 1.27 or newer.
@@ -18,7 +18,7 @@ Requires Go 1.27 or newer.
 
 - [Documentation Index](docs/README.md)
 - [Architecture](docs/architecture.md) — memory layouts, SIMD dispatch, `ClearAVXUpperBits()`, concurrency contracts
-- [API Reference](docs/api.md) — exported surface across all 11 packages
+- [API Reference](docs/api.md) — exported surface across all 20 packages
 - [Testing & Benchmarks](docs/testing.md) — `-race`, `-tags bufpoison`, `GOEXPERIMENT=simd`, fuzz targets, cross-builds
 
 ## Packages
@@ -28,13 +28,22 @@ Requires Go 1.27 or newer.
 | [`bitmap`](docs/api.md#bitmap) | Pointer-free 64K-doc adaptive Array/Run/Bitmap container with VBM1 CRC-32C codec and dense ops | `amd64`, `arm64` |
 | [`bufpoison`](docs/api.md#bufpoison) | Optional buffer-poisoning helper (`Pattern = 0xDB`) enabled under `-race` or `-tags bufpoison` | — |
 | [`bytemap`](docs/api.md#bytemap) | Pointer-free 8-way SWAR hash table, `BytesTable`, `Set`, and `OrderedSlab` keyed by `[]byte`, with pluggable `ArenaBackend`/`ArenaRegion` | — |
+| [`coremesh`](docs/api.md#coremesh) | Lock-free `SPSC`, Vyukov `MPSC` ring buffers, and N×N `Mesh` for cross-core message passing | — |
 | [`cores`](docs/api.md#cores) | Processor count helpers for partitioning parallel work and reserving event-loop procs | — |
+| [`cpuwait`](docs/api.md#cpuwait) | Bounded CPU spin-wait `Backoff` and `PAUSE`/`YIELD` assembly hints falling back to `runtime.Gosched` | — |
 | [`crc32c`](docs/api.md#crc32c) | Shared Castagnoli CRC-32C table and checksum helpers | — |
 | [`delta`](docs/api.md#delta) | Sparse MVCC visibility-delta bitset with MVB1 CRC-32C framing and clean-leaf `ScanSum` kernel | `amd64`, `arm64` |
 | [`fastconv`](docs/api.md#fastconv) | Zero-allocation numeric formatting/parsing, calendar, and SWAR byte-scanning helpers (used by `orderedkey`) | — |
 | [`filterset`](docs/api.md#filterset) | Flat, dense-ordinal `uint64` bitset with O(1) cached popcount and word-level window probes | `amd64`, `arm64` |
 | [`flatmap`](docs/api.md#flatmap) | Pure-Go, zero-`unsafe` open-addressed integer hash table, set, and inline 8-element `SmallSet` | — |
+| [`netpoll`](docs/api.md#netpoll) | Low-latency adaptive non-blocking socket polling wrapper for plain `*net.TCPConn` / `*net.UnixConn` | — |
 | [`orderedkey`](docs/api.md#orderedkey) | Order-preserving byte encoding/decoding for typed JSON scalars with fail-closed decode | — |
+| [`pageio`](docs/api.md#pageio) | OS-level file preallocation, PostgreSQL-aligned WAL durability sync, and reusable `WriteBuffer` | — |
+| [`processprofile`](docs/api.md#processprofile) | Opt-in local CPU and execution-trace flight recorder controlled by environment variables | — |
+| [`ratelimit`](docs/api.md#ratelimit) | Lock-free GCRA `Limiter`, blocking `Bandwidth` token bucket, and exponential `RetryPolicy` | — |
+| [`rowlock`](docs/api.md#rowlock) | SQL row-lock strength conflict matrix, wait modes, lease TTL, and acquisition bitmaps | — |
+| [`runtimeopt`](docs/api.md#runtimeopt) | Opt-in Linux CPU affinity thread pinning and `GOMEMLIMIT`/`GOGC` tuning helpers | — |
+| [`suspendclock`](docs/api.md#suspendclock) | Suspend-aware elapsed clock (`CLOCK_BOOTTIME` on Linux, `CLOCK_MONOTONIC_RAW` on Darwin) | — |
 | [`textscan`](docs/api.md#textscan) | Read-only byte scanners, escape handling, and ASCII primitives | `amd64`, `arm64` |
 
 ## Benchmarks

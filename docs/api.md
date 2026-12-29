@@ -1,6 +1,6 @@
 # API Reference
 
-Exported surface across all 11 packages in `github.com/thesyncim/vibekit` (verified with `go doc -all`).
+Exported surface across all 20 packages in `github.com/thesyncim/vibekit` (verified with `go doc -all`).
 
 ## `bitmap`
 
@@ -38,11 +38,28 @@ Import: `github.com/thesyncim/vibekit/bytemap`
   - `Set` — `NewSet`, `NewSetWithBackend`, `Add`, `AddString`, `Close`, `Delete`, `DeleteString`, `Has`, `HasString`, `Iterate`, `KeyAt`, `Len`, `PutString`, `Reserve`, `Reset`
   - `OrderedSlab` — `NewOrderedSlab`, `NewOrderedSlabWithBackend`, `Append`, `Bytes`, `Close`, `Get`, `Len`, `Reset`, `Truncate`
 
+## `coremesh`
+
+Import: `github.com/thesyncim/vibekit/coremesh`
+
+- **Types**:
+  - `SPSC[T any]` — `NewSPSC`, `Cap`, `Drain`, `Empty`, `Len`, `PushBatch`, `TryPop`, `TryPush`
+  - `MPSC[T any]` — `NewMPSC`, `Cap`, `Drain`, `Empty`, `Len`, `PushSpin`, `TryPop`, `TryPush`
+  - `Mesh[T any]` — `NewMesh`, `Cores`, `Drain`, `Pending`, `PendingPtr`, `Send`, `SetSleeping`, `SetWake`
+
 ## `cores`
 
 Import: `github.com/thesyncim/vibekit/cores`
 
 - **Functions**: `Count() int`, `Reserve(loops int) (release func())`.
+
+## `cpuwait`
+
+Import: `github.com/thesyncim/vibekit/cpuwait`
+
+- **Types**:
+  - `Backoff` — `Reset`, `Spin`
+- **Functions**: `Pause()`.
 
 ## `crc32c`
 
@@ -86,6 +103,12 @@ Import: `github.com/thesyncim/vibekit/flatmap`
   - `Set[K IntKey]` — `NewSet`, `Add`, `AppendTo`, `Clear`, `Delete`, `Has`, `Len`, `Range`, `Reserve`, `Reset`
   - `SmallSet[K IntKey]` — `Add`, `AppendTo`, `Delete`, `Has`, `Len`, `Reset`
 
+## `netpoll`
+
+Import: `github.com/thesyncim/vibekit/netpoll`
+
+- **Functions**: `WrapAdaptivePollConn(conn net.Conn) net.Conn` (adaptive non-blocking polling on `unix`; identity wrapper on `!unix`).
+
 ## `orderedkey`
 
 Import: `github.com/thesyncim/vibekit/orderedkey`
@@ -96,6 +119,60 @@ Import: `github.com/thesyncim/vibekit/orderedkey`
   - `Kind` (`KindNull`, `KindBool`, `KindNumber`, `KindString`)
   - `Component` (`Kind`, `Bool`, `Descending`, `PayloadStart`, `PayloadEnd`)
 - **Functions**: `AppendBool`, `AppendInt64Ascending`, `AppendJSONString`, `AppendNull`, `AppendNumber`, `AppendNumberString`, `AppendString`, `AppendStringString`, `AscendingNumberEnd`, `DecodeComponent`, `JSONStringEncodedSize`, `NumberEncodedSize`, `SmallInteger`, `StringEncodedSize`.
+
+## `pageio`
+
+Import: `github.com/thesyncim/vibekit/pageio`
+
+- **Types**:
+  - `WALSyncMethod` (`WALSyncAuto`, `WALSyncFsync`, `WALSyncFdatasync`, `WALSyncFsyncWritethrough`) — `String`
+  - `WriteBuffer` — `NewWriteBuffer`, `Advance`, `Append`, `Bytes`, `Cap`, `FlushAt`, `FlushAtAndDataSync`, `FlushAtAndFullSync`, `Len`, `Reserve`, `Reset`
+- **Functions**: `DataBarrier`, `DataSync`, `DefaultWALSyncMethod`, `EffectiveWALSyncMethod`, `FilesystemSync`, `FullSync`, `FullSyncFD` (`darwin`/`linux`), `ParseWALSyncMethod`, `PreallocateExact`, `PreallocateFile`, `PreallocateFileFromSize`, `SetDefaultWALSyncMethod`, `SyncDataFD` (`darwin`/`linux`), `WriteFullAt`.
+
+## `processprofile`
+
+Import: `github.com/thesyncim/vibekit/processprofile`
+
+- **Functions**: `StartFromEnv(label string) (stop func(), err error)` (reads `VIBEDB_PROFILE_DIRECTORY` and `VIBEDB_PROFILE_DURATION`, default `60s`, range `1s..5m`).
+
+## `ratelimit`
+
+Import: `github.com/thesyncim/vibekit/ratelimit`
+
+- **Constants**: `Burst = time.Second`.
+- **Types**:
+  - `Backoff` — `Wait`
+  - `Bandwidth` — `NewBandwidth`, `Burst`, `Limit`, `ReadSize`, `WaitBytes`, `WaitN`
+  - `Limiter` — `Charge`, `Ready`, `Take`
+  - `RetryPolicy` (`MaxAttempts`, `InitialDelay`, `MaxDelay`, `Jitter`, `IsRetryable`) — `DefaultRetryPolicy`, `Backoff`
+- **Functions**: `Now() int64`, `TransientIO(err error) bool`.
+
+## `rowlock`
+
+Import: `github.com/thesyncim/vibekit/rowlock`
+
+- **Constants**: `DefaultLeaseTTL = 30 * time.Second`.
+- **Types**:
+  - `Strength` (`None`, `KeyShare`, `Share`, `NoKeyUpdate`, `Update`) — `ConflictsWith`, `IsExclusive`, `Valid`
+  - `WaitMode` (`Block`, `NoWait`, `SkipLocked`) — `Valid`
+- **Functions**: `Acquired`, `BitmapBytes`, `LeaseTTL`, `SetAcquired`.
+
+## `runtimeopt`
+
+Import: `github.com/thesyncim/vibekit/runtimeopt`
+
+- **Constants**: `DefaultOffHeapGOGC = 400`.
+- **Types**:
+  - `Config` (`OffHeapHeavy`, `MemoryLimitBytes`, `OffHeapGOGC`)
+  - `Report` (`AppliedMemoryLimit`, `MemoryLimitSource`, `AppliedGOGC`, `GOGCSource`, `AsyncPreemptOff`)
+- **Functions**: `PinCore(core int) (unlock func(), pinned bool, err error)` (affinity pinning on `linux`; thread lock only elsewhere), `Tune(cfg Config) Report`.
+
+## `suspendclock`
+
+Import: `github.com/thesyncim/vibekit/suspendclock`
+
+- **Errors**: `ErrUnavailable`.
+- **Functions**: `Now() (time.Duration, error)` (`CLOCK_BOOTTIME` on Linux, `CLOCK_MONOTONIC_RAW` on Darwin, `max(monotonic, wall)` fallback elsewhere).
 
 ## `textscan`
 
