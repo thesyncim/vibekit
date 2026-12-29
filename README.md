@@ -18,13 +18,14 @@ Requires Go 1.27 or newer.
 
 - [Documentation Index](docs/README.md)
 - [Architecture](docs/architecture.md) — memory layouts, SIMD dispatch, `ClearAVXUpperBits()`, concurrency contracts
-- [API Reference](docs/api.md) — exported surface across all 39 packages
+- [API Reference](docs/api.md) — exported surface across all 45 packages
 - [Testing & Benchmarks](docs/testing.md) — `-race`, `-tags bufpoison`, `GOEXPERIMENT=simd`, fuzz targets, cross-builds
 
 ## Packages
 
 | Package | Description | SIMD (`GOEXPERIMENT=simd`) |
 | --- | --- | --- |
+| [`binaryblit`](docs/api.md#binaryblit) | Zero-alloc columnar PostgreSQL binary DataRow serializer with AVX2/NEON LE→BE swap and field-framing SIMD kernels | `amd64`, `arm64` |
 | [`bitmap`](docs/api.md#bitmap) | Pointer-free 64K-doc adaptive Array/Run/Bitmap container with VBM1 CRC-32C codec and dense ops | `amd64`, `arm64` |
 | [`bufpoison`](docs/api.md#bufpoison) | Optional buffer-poisoning helper (`Pattern = 0xDB`) enabled under `-race` or `-tags bufpoison` | — |
 | [`bytemap`](docs/api.md#bytemap) | Pointer-free 8-way SWAR hash table, `BytesTable`, `Set`, and `OrderedSlab` keyed by `[]byte`, with pluggable `ArenaBackend`/`ArenaRegion` | — |
@@ -47,6 +48,11 @@ Requires Go 1.27 or newer.
 | [`orderedkey`](docs/api.md#orderedkey) | Order-preserving byte encoding/decoding for typed JSON scalars with fail-closed decode | — |
 | [`pagechecksum`](docs/api.md#pagechecksum) | Castagnoli CRC-32C page checksums with AVX-512 VPCLMULQDQ, AVX PCLMULQDQ, and ARM64 PMULL SIMD acceleration | `amd64`, `arm64` |
 | [`pageio`](docs/api.md#pageio) | OS-level file preallocation, PostgreSQL-aligned WAL durability sync, and reusable `WriteBuffer` | — |
+| [`pgcopy`](docs/api.md#pgcopy) | PostgreSQL COPY command parser, BINARY framing/decoders, SWAR TEXT/CSV scanners, epoch-2000 date/timestamp formatters, and zero-alloc `ColumnarStage` | — |
+| [`pgproto`](docs/api.md#pgproto) | PostgreSQL v3.0 wire vocabulary, SQLSTATE `Error`, bounded `Reader`, sticky-error `Fields` cursor, `FrontendMessage` decoder, and zero-copy `BindView` | — |
+| [`pgscan`](docs/api.md#pgscan) | Cancelable PostgreSQL SQL lexical scanner, multi-statement iterator, and offset-preserving `$n`→`?` parameter rewriter | — |
+| [`pgscram`](docs/api.md#pgscram) | Pure-Go RFC 5802 / RFC 7677 SCRAM-SHA-256 server state machine with `saslprep` normalization and constant-time mock verification | — |
+| [`pgstat`](docs/api.md#pgstat) | Bounded `pg_stat_statements`-style SQL execution registry with streaming zero-alloc FNV-1a normalizer and 128-byte padded 16-stripe counters | — |
 | [`pgv3enc`](docs/api.md#pgv3enc) | Zero-allocation, mid-stack-inlinable PostgreSQL v3 DataRow (`'D'`) wire encoding primitives built on `fastconv` | — |
 | [`processprofile`](docs/api.md#processprofile) | Opt-in local CPU and execution-trace flight recorder controlled by environment variables | — |
 | [`ratelimit`](docs/api.md#ratelimit) | Lock-free GCRA `Limiter`, blocking `Bandwidth` token bucket, and exponential `RetryPolicy` | — |
@@ -106,6 +112,12 @@ Measured on **Apple M4 Max** (`darwin/arm64`, `go1.27.0`, `GOEXPERIMENT=simd`, `
 | `pagechecksum` `Checksum/1024B` vs `crc32c` | `279.8 ns/op` (`3,660.00 MB/s`) | `1,063 ns/op` (`963.45 MB/s`) | `0 B/op, 0 allocs` vs `0 B/op, 0 allocs` |
 | `pagechecksum` `Checksum/4096B` vs `crc32c` | `706.7 ns/op` (`5,796.28 MB/s`) | `6,209 ns/op` (`659.68 MB/s`) | `0 B/op, 0 allocs` vs `0 B/op, 0 allocs` |
 | `pagechecksum` `Checksum/65536B` vs `crc32c` | `21,087 ns/op` (`3,107.93 MB/s`) | `111,477 ns/op` (`587.89 MB/s`) | `0 B/op, 0 allocs` vs `0 B/op, 0 allocs` |
+| `binaryblit` `fixed_4col/binary_blit` vs text `strconv` | `4,707 ns/op` | `71,047 ns/op` | `0 B/op, 0 allocs` vs `0 B/op, 0 allocs` |
+| `binaryblit` `mixed_5col_nulls/binary_blit` | `25,990 ns/op` | — | `0 B/op, 0 allocs` |
+| `binaryblit` `swap_int32_1000` (SIMD) | `218.8 ns/op` (`18,281.71 MB/s`) | — | `0 B/op, 0 allocs` |
+| `binaryblit` `swap_int64_1000` (SIMD) | `414.8 ns/op` (`19,284.76 MB/s`) | — | `0 B/op, 0 allocs` |
+| `binaryblit` `frame_int32_1000` (SIMD) | `344.4 ns/op` (`23,228.36 MB/s`) | — | `0 B/op, 0 allocs` |
+| `binaryblit` `frame_int64_1000` | `1,202 ns/op` (`9,987.02 MB/s`) | — | `0 B/op, 0 allocs` |
 
 ## Testing
 

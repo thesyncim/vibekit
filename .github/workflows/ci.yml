@@ -35,6 +35,10 @@ jobs:
           go test -run=^$ -fuzz=FuzzKeyHashBytes -fuzztime=2s ./keyhash
           go test -run=^$ -fuzz=FuzzChecksum -fuzztime=2s ./pagechecksum
           go test -run=^$ -fuzz=FuzzAppendOffsetWindow -fuzztime=2s ./holepunch
+          go test -run=^$ -fuzz=FuzzSwapAndFrame -fuzztime=2s ./binaryblit
+          go test -run=^$ -fuzz=FuzzFrontendMessage -fuzztime=2s ./pgproto
+          go test -run=^$ -fuzz=FuzzScannerAndRewrite -fuzztime=2s ./pgscan
+          go test -run=^$ -fuzz=FuzzCopyParsers -fuzztime=2s ./pgcopy
 
   cross-build:
     runs-on: ubuntu-latest

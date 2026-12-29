@@ -1,6 +1,6 @@
 # Architecture
 
-`vibekit` contains 34 pure-Go leaf packages targeting Go 1.27 with three strict module invariants:
+`vibekit` contains 45 pure-Go leaf packages targeting Go 1.27 with three strict module invariants:
 
 1. **Zero cgo**: no cgo imports anywhere in the module.
 2. **Zero `unsafe`**: no `unsafe` imports in production or test code.
@@ -10,6 +10,9 @@
 
 ```text
 orderedkey ──► fastconv
+pgcopy     ──► fastconv, pgproto, pgscan, textscan
+pgscram    ──► pgproto, saslprep
+pgstat     ──► pgscan
 pgv3enc    ──► fastconv
 bitmap     ──► crc32c
 delta      ──► crc32c
@@ -25,7 +28,7 @@ suspendclock ─► golang.org/x/sys/unix
 telemetry  ──► bytemap
 ```
 
-`bufpoison`, `bytemap`, `cores`, `cpufeatures`, `cpuwait`, `crc32c`, `fastconv`, `filterset`, `flatmap`, `processprofile`, `ratelimit`, `resultformat`, `rowlock`, `saslprep`, `sequence`, `serviceerrors`, `storekey`, `systemkey`, `tablename`, and `textscan` have zero internal or external package dependencies (note `cpufeatures` uses `golang.org/x/sys/cpu` on non-SIMD fallback paths).
+`binaryblit`, `bufpoison`, `bytemap`, `cores`, `cpufeatures`, `cpuwait`, `crc32c`, `fastconv`, `filterset`, `flatmap`, `pgproto`, `pgscan`, `processprofile`, `ratelimit`, `resultformat`, `rowlock`, `saslprep`, `sequence`, `serviceerrors`, `storekey`, `systemkey`, `tablename`, and `textscan` have zero internal or external package dependencies (note `cpufeatures` uses `golang.org/x/sys/cpu` on non-SIMD fallback paths).
 
 Off-heap memory management is intentionally out of scope (`github.com/thesyncim/vibemem`). `bytemap` exposes the minimal `ArenaBackend` and `ArenaRegion` interfaces, `nodemem` exposes `SetOffHeapStats(func() OffHeapStats)`, and `resourceguard` exposes `SetOffHeapMappedBytes(func() uint64)` so callers can plug in off-heap or tracked heap arenas without introducing a dependency.
 
@@ -56,6 +59,7 @@ Four packages ship optional Go 1.27 SIMD kernels selected strictly at compile ti
 
 | Package | Accelerated Kernels | Dispatch Mechanism | `amd64` AVX2 Cleanup |
 | --- | --- | --- | --- |
+| `binaryblit` | `blitSwapInt32LEToBE`, `blitSwapInt64LEToBE`, `blitFrameInt32LEToFields`, `blitFrameInt64LEToFields` | Build-tagged package functions | `archsimd.ClearAVXUpperBits()` on exit |
 | `bitmap` | `andAny`, `andNot`, `orWords` | Build-tagged package functions | `archsimd.ClearAVXUpperBits()` on exit |
 | `delta` | `sumVisible` (clean-leaf `ScanSum`) | Build-tagged package function | `archsimd.ClearAVXUpperBits()` on exit |
 | `filterset` | `andWords`, `orWordsCommon`, `andNotCommon`, `popcountWords`, `anyNonZero`, `equalWords` | `init()` installs `AVX2` or `NEON` function pointers (`simd_dispatch_simd.go`) | `archsimd.ClearAVXUpperBits()` on exit |
@@ -98,6 +102,7 @@ Every `amd64` AVX2 kernel calls `archsimd.ClearAVXUpperBits()` before returning 
 | `cpuwait` | `Pause` is safe for concurrent use. `Backoff` is per-wait-loop state (single goroutine). |
 | `crc32c` | Safe for concurrent use (`Table` is initialized once at package init). |
 | `delta` | Concurrent read-only snapshots (`Read`, `ScanSum`) are safe while no writer mutates the bitset; mutations (`Update`, `Delete`, `AdvanceHorizon`) require external synchronization. |
+| `binaryblit` | Pure stateless append helpers; safe for concurrent use with distinct destination buffers. |
 | `fastconv` | Pure stateless functions; safe for concurrent use. |
 | `filelock` | Safe for concurrent use (mutex-protected weak-identity process registry; contention waits release the mutex). |
 | `filterset` | Safe for concurrent read-only access once populated; callers must not mutate concurrently with reads. A `nil` `*FilterSet` is valid for reads and represents an empty set. |
@@ -111,6 +116,11 @@ Every `amd64` AVX2 kernel calls `archsimd.ClearAVXUpperBits()` before returning 
 | `orderedkey` | Pure append-style encoders/decoders; safe for concurrent use with distinct destination buffers. |
 | `pagechecksum` | Pure stateless function (`Checksum`); safe for concurrent use with zero allocations. |
 | `pageio` | WAL sync method setters/getters are atomic and safe concurrently. `WriteBuffer` is single-goroutine. |
+| `pgcopy` | `ColumnarStage` is single-stream (not safe for concurrent use). Pure `ParseCommand`, `DecodeBinary*`, `Find*`, `ParseInt64SWAR`, `ParseFloat64Fast`, and `AppendPG*` helpers are concurrent-safe. |
+| `pgproto` | `Reader`, `Fields`, `FrontendMessage`, and `BindView` are single-connection/per-message values. Pure `ParseBindView`, `ParseFusedInt64Param`, `FormatFor`, and `SQLStateOr` are concurrent-safe. |
+| `pgscan` | `Scanner` and `StatementIterator` are single-cursor values. Pure cancelable helpers and `RewriteNumberedParameters` are concurrent-safe. |
+| `pgscram` | `Server` is safe for concurrent `Start` calls (immutable `mockSecret`, caller synchronizes `lookup`). Each `Exchange` serves one handshake. |
+| `pgstat` | `Registry` is safe for concurrent use (lock-free atomic fast path, copy-on-write snapshot publication under mutex, 128-byte padded 16-stripe counters). |
 | `pgv3enc` | Pure stateless append helpers; safe for concurrent use with distinct destination buffers. |
 | `processprofile` | Process-local opt-in profiler; returned `stop` function is idempotent and safe to call once or multiple times. |
 | `ratelimit` | `Limiter` and `Bandwidth` are lock-free/concurrent-safe (`nil` `*Bandwidth` is unlimited). `Backoff` is per-retry-loop state. |

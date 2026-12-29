@@ -2,6 +2,15 @@
 
 Exported surface across all 34 packages in `github.com/thesyncim/vibekit` (verified with `go doc -all`).
 
+## `binaryblit`
+
+Import: `github.com/thesyncim/vibekit/binaryblit`
+
+- **Constants**: `Int32`, `Int64`, `Float64`, `UUID`, `Text` (`Kind`).
+- **Errors**: `ErrInvalidKind`, `ErrShortColumn`, `ErrShortNulls`, `ErrInvalidOffsets`, `ErrTooManyColumns`, `ErrRowTooLarge`.
+- **Types**: `Column`, `Kind`.
+- **Functions**: `DataRowsInto`, `SwapInt32LEToBEInto`, `SwapInt64LEToBEInto`, `FrameInt32LEInto`, `FrameInt64LEInto`.
+
 ## `bitmap`
 
 Import: `github.com/thesyncim/vibekit/bitmap`
@@ -208,6 +217,66 @@ Import: `github.com/thesyncim/vibekit/pageio`
   - `WALSyncMethod` (`WALSyncAuto`, `WALSyncFsync`, `WALSyncFdatasync`, `WALSyncFsyncWritethrough`) — `String`
   - `WriteBuffer` — `NewWriteBuffer`, `Advance`, `Append`, `Bytes`, `Cap`, `FlushAt`, `FlushAtAndDataSync`, `FlushAtAndFullSync`, `Len`, `Reserve`, `Reset`
 - **Functions**: `DataBarrier`, `DataSync`, `DefaultWALSyncMethod`, `EffectiveWALSyncMethod`, `FilesystemSync`, `FullSync`, `FullSyncFD` (`darwin`/`linux`), `ParseWALSyncMethod`, `PreallocateExact`, `PreallocateFile`, `PreallocateFileFromSize`, `SetDefaultWALSyncMethod`, `SyncDataFD` (`darwin`/`linux`), `WriteFullAt`.
+
+## `pgcopy`
+
+Import: `github.com/thesyncim/vibekit/pgcopy`
+
+- **Constants**: `BinarySignature`, `BinaryHeaderLen`, `BinaryJSONBVersion`, `DefaultBatchRows`, `FromStdin`/`ToStdout` (`Direction`), `FormatText`/`FormatCSV`/`FormatBinary` (`Format`), `BinText`..`BinJSONB` (`BinaryKind`), `ColInt64`/`ColFloat64`/`ColBool`/`ColBytes` (`ColumnKind`).
+- **Types**:
+  - `ColumnarStage` — `NewColumnarStage`, `Feed`, `Finish`, `Reset`, `RowsDecoded`
+  - `ColumnSlab` — `IsNull`, `BytesAt`
+  - `ColumnSpec` — `SpecInt`, `SpecFloat64`, `SpecFloat32`, `SpecFloatAny`, `SpecBool`, `SpecText`, `SpecBytea`, `SpecUUID`, `SpecDate`, `SpecTimestamp`, `SpecTimestamptz`, `SpecJSON`, `SpecJSONB`
+  - `Command`, `Direction`, `Format`, `BinaryKind`, `ColumnKind`, `StageOptions`, `TimestampCache`
+- **Functions**: `AppendBinaryBytes`, `AppendBinaryHeader`, `AppendBinaryTrailer`, `AppendPGDateDaysDirect`, `AppendPGTimestampMicrosCached`, `AppendPGTimestampMicrosDirect`, `AppendUnescapedText`, `CivilFromDays`, `ConsumeBinaryHeader`, `DecodeBinaryBool`, `DecodeBinaryFloat`, `DecodeBinaryInt`, `FindAny2`, `FindAny4`, `FindAny5`, `FindCSVRecord`, `FindCSVSpecial`, `FindTextEscape`, `ParseBinaryTrailer`, `ParseBool`, `ParseCommand`, `ParseFloat64Fast`, `ParseInt64SWAR`, `ResolveForceFlags`, `ScanCSVQuotedField`, `ValidateBinaryHeader`.
+
+## `pgproto`
+
+Import: `github.com/thesyncim/vibekit/pgproto`
+
+- **Constants**: PGv3 frontend/backend message tags (`MsgBind`..`MsgTerminate`, `MsgAuthentication`..`MsgRowDescription`), auth subtypes (`AuthOK`..`AuthSASLFinal`), target selectors (`TargetStatement`, `TargetPortal`), startup codes (`ProtocolVersion30`, `CodeCancelRequest`, `CodeSSLRequest`, `CodeGSSENCRequest`), format codes (`FormatText`, `FormatBinary`), transaction statuses (`StatusIdle`, `StatusInTx`, `StatusFailedT`), type OIDs (`OIDBool`..`OIDJSONB`), protocol limits (`MaxMessageBody`, `MaxStartupPacket`, `RetainedBuffer`, `MaxIdentifier`, `MaxParameters`, etc.), SQLSTATE codes (`SQLStateSyntaxError`..`SQLStateBadCopyFileFormat`), `MaxBindParamSpans`.
+- **Errors**: `ErrMessageTooLarge`, `ErrBadLength`, `ErrTruncated`, `ErrUnterminated`, `ErrTrailing`, `ErrNameTooLong`, `ErrImpossibleCount`, `ErrUnknownMessage`, `ErrUnimplementedSubprotocol`, `ErrBadFormat`, `ErrBadTarget`, `ErrBadRowLimit`.
+- **Types**:
+  - `BindView` — `Portal`, `StmtName`, `ParamFormat`, `ResultFormatsValidFor`, `CopyResultFormats`, `DecodeInt64`
+  - `Error` — `NewError`, `NewErrorAt`, `SQLState`, `Error`
+  - `Fields` — `NewFields`, `Remaining`, `Bad`, `Uint8`, `Int16`, `Int32`, `CString`, `Name`, `Slice`, `Count`, `End`
+  - `FrontendMessage` — `Decode`, `Reset`, `ReleaseBodyViews`
+  - `ParamSpan`
+  - `Reader` — `NewReader`, `Reset`, `Received`, `DiscardPending`, `Buffered`, `HasCompleteMessage`, `HasBufferedSyncOrFlush`, `SyncFollows`, `Next`, `Startup`
+- **Functions**: `FormatFor`, `ParseBindView`, `ParseFusedInt64Param`, `SQLStateOr`.
+
+## `pgscan`
+
+Import: `github.com/thesyncim/vibekit/pgscan`
+
+- **Constants**: `CancelByteInterval`, `MaxParameters`.
+- **Errors**: `ErrMixedPlaceholders`, `ErrInvalidParameter`.
+- **Types**:
+  - `Scanner` — `New`, `Skip`, `Word`, `ParameterName`, `ReadQuoted`, `ReadDoubleQuoted`, `PeekWord`, `Symbol`, `AtEnd`, `Rest`, `Quoted`, `Number`
+  - `StatementIterator` — `NewStatementIterator`, `Next`
+- **Functions**: `AppendStringCancelable`, `CancellationAt`, `IndexByteCancelable`, `IndexStringCancelable`, `IsWordByte`, `RewriteNumberedParameters`, `SkipBlockCommentCancelable`, `SkipDollarQuotedCancelable`, `SkipLineCommentCancelable`, `SkipQuotedCancelable`, `SkipQuotedCheckedCancelable`, `SkipSQLNonCodeCancelable`, `TrimSpaceCancelable`, `ValidUTF8Cancelable`.
+
+## `pgscram`
+
+Import: `github.com/thesyncim/vibekit/pgscram`
+
+- **Constants**: `Mechanism = "SCRAM-SHA-256"`, `DefaultIterations = 4096`, `SaltLength = 16`, `NonceLength = 18`.
+- **Types**:
+  - `Exchange` — `HandleClientFirst`, `HandleClientFinal`
+  - `Server` — `NewServer`, `Validate`, `Start`
+  - `Verifier` — `NewVerifier`, `DeriveVerifier`, `ParseVerifier`, `Valid`, `Salt`, `Iterations`, `Encode`
+- **Functions**: `ParseSASLInitial`.
+
+## `pgstat`
+
+Import: `github.com/thesyncim/vibekit/pgstat`
+
+- **Constants**: `DefaultMaxEntries = 1024`, `Disabled = -1`.
+- **Types**:
+  - `Entry` — `QueryID`, `Query`, `RecordShard`
+  - `Registry` — `New`, `CurrentTable`, `Record`, `RecordBorrowed`, `RecordShard`, `Reset`, `Snapshot`
+  - `Snapshot`, `Table`
+- **Functions**: `HashNormalizedSQL`, `NormalizeSQL`.
 
 ## `pgv3enc`
 
