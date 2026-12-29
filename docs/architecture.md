@@ -1,6 +1,6 @@
 # Architecture
 
-`vibekit` contains 52 pure-Go leaf packages targeting Go 1.27 with three strict module invariants:
+`vibekit` contains 55 pure-Go leaf packages targeting Go 1.27 with three strict module invariants:
 
 1. **Zero cgo**: no cgo imports anywhere in the module.
 2. **Zero `unsafe`**: no `unsafe` imports in production or test code.
@@ -29,6 +29,9 @@ telemetry  ──► bytemap
 hyperexec  ──► cores
 swissagg   ──► hyperexec
 topk       ──► qutil
+freeext    ──► crc32c, holepunch
+reactor    ──► golang.org/x/sys/unix
+txnmarker  ──► crc32c, pageio, golang.org/x/sys/unix
 ```
 
 `binaryblit`, `bufpoison`, `bytemap`, `cores`, `cpufeatures`, `cpuwait`, `crc32c`, `fastconv`, `filterset`, `flatmap`, `germanstr`, `joinbloom`, `pgproto`, `pgscan`, `processprofile`, `qutil`, `ratelimit`, `resultformat`, `rowlock`, `saslprep`, `sequence`, `serviceerrors`, `storekey`, `systemkey`, `tablename`, `textscan`, and `vecbatch` have zero internal or external package dependencies (note `cpufeatures` uses `golang.org/x/sys/cpu` on non-SIMD fallback paths).
@@ -91,6 +94,8 @@ Every `amd64` AVX2 kernel calls `archsimd.ClearAVXUpperBits()` before returning 
 | `pagechecksum` | `amd64`, `arm64` (`GOEXPERIMENT=simd`), std | AVX-512 VPCLMULQDQ / 8-stream AVX PCLMULQDQ on `amd64`; 4- and 9-stream PMULL on `arm64`; `crc32c.Checksum` elsewhere. |
 | `runtimeopt` | `linux`, `!linux` | `sched_setaffinity` pinning on Linux; `runtime.LockOSThread()` returning `pinned=false, err=nil` elsewhere. |
 | `suspendclock` | `linux`, `darwin`, `!linux && !darwin` | `CLOCK_BOOTTIME` on Linux, `CLOCK_MONOTONIC_RAW` (`mach_continuous_time`) on Darwin; `max(monotonic, wall)` fallback elsewhere. |
+| `reactor` | `linux`, `darwin \|\| freebsd \|\| netbsd \|\| openbsd`, unix, other | `epoll` + `eventfd` on Linux, `kqueue` + `EVFILT_USER` on Darwin/BSD, runtime-integrated `Waiter` on Unix; `ErrUnsupported` stubs elsewhere. |
+| `txnmarker` | `linux`, `darwin`, `(linux \|\| darwin) && (amd64 \|\| arm64)`, other | `fallocate(FALLOC_FL_UNSHARE_RANGE)` strict allocation proof on Linux; `fstatat` identity checks on Linux/Darwin amd64/arm64; portable stubs elsewhere. |
 
 ## Concurrency Contracts
 
@@ -110,6 +115,7 @@ Every `amd64` AVX2 kernel calls `archsimd.ClearAVXUpperBits()` before returning 
 | `filelock` | Safe for concurrent use (mutex-protected weak-identity process registry; contention waits release the mutex). |
 | `filterset` | Safe for concurrent read-only access once populated; callers must not mutate concurrently with reads. A `nil` `*FilterSet` is valid for reads and represents an empty set. |
 | `flatmap` | Not safe for concurrent use. Zero value of `Table`, `Set`, and `SmallSet` is ready for use. |
+| `freeext` | `FreeExtentIndex` and replay functions operate on caller-owned slices without internal locks; `PageStore` implementations govern page-lease concurrency. |
 | `histcheck` | Pure checking functions (`CheckHistory`, `CheckSerializable`); safe for concurrent use on distinct/immutable histories. |
 | `holepunch` | `Scheduler` mutating calls are serialized by the caller's writer lock; `Metrics()` reads atomics safely. `Discover` runs under a reader fence; `Execute` runs after releasing it. |
 | `iouring` | Single-owner `Ring` (no callbacks, no goroutines); lock the goroutine to one OS thread when `SingleIssuer` is enabled. |
@@ -127,6 +133,7 @@ Every `amd64` AVX2 kernel calls `archsimd.ClearAVXUpperBits()` before returning 
 | `pgv3enc` | Pure stateless append helpers; safe for concurrent use with distinct destination buffers. |
 | `processprofile` | Process-local opt-in profiler; returned `stop` function is idempotent and safe to call once or multiple times. |
 | `ratelimit` | `Limiter` and `Bandwidth` are lock-free/concurrent-safe (`nil` `*Bandwidth` is unlimited). `Backoff` is per-retry-loop state. |
+| `reactor` | `Ring`, `Poller`, and `Waiter` are single-event-loop owners (except `Poller.Wake` which is safe from any goroutine). |
 | `resourceguard` | `Guard`, `DiskSpaceGuard`, `InstallGuard`/`InstalledGuard`, and `SetOffHeapMappedBytes` are safe for concurrent use (atomic loads on steady-state admit paths). |
 | `resultformat` | Immutable constants only; safe for concurrent use. |
 | `rowlock` | Pure value types and helper functions; `SetAcquired`/`Acquired` require external sync if sharing a bitmap across writers. |
@@ -141,3 +148,4 @@ Every `amd64` AVX2 kernel calls `archsimd.ClearAVXUpperBits()` before returning 
 | `tablename` | Pure stateless functions; safe for concurrent use. |
 | `telemetry` | `Tracer`, `InMemoryExporter`, and `OTLPExporter` are safe for concurrent use; disabled/nil `Tracer` uses a zero-allocation noop path. |
 | `textscan` | Pure read-only scanners and byte helpers; safe for concurrent use. |
+| `txnmarker` | Single-writer `TxnMarker` (not safe for concurrent use); `FaultTxnMarker` synchronizes fault-plan bookkeeping via mutex. |

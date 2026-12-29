@@ -1,6 +1,6 @@
 # API Reference
 
-Exported surface across all 34 packages in `github.com/thesyncim/vibekit` (verified with `go doc -all`).
+Exported surface across all 55 packages in `github.com/thesyncim/vibekit` (verified with `go doc -all`).
 
 ## `binaryblit`
 
@@ -125,6 +125,15 @@ Import: `github.com/thesyncim/vibekit/flatmap`
   - `Table[K IntKey, V any]` — `NewTable`, `Cap`, `Clear`, `Clone`, `Delete`, `DeleteGet`, `Get`, `GetPtr`, `Has`, `Len`, `Put`, `PutIfAbsent`, `Range`, `Reserve`, `Reset`, `Set`, `SlotAt`
   - `Set[K IntKey]` — `NewSet`, `Add`, `AppendTo`, `Clear`, `Delete`, `Has`, `Len`, `Range`, `Reserve`, `Reset`
   - `SmallSet[K IntKey]` — `Add`, `AppendTo`, `Delete`, `Has`, `Len`, `Reset`
+
+## `freeext`
+
+Import: `github.com/thesyncim/vibekit/freeext`
+
+- **Constants**: `FreeIndexPayloadHeaderSize`, `FreeIndexRecordSize`, `FreeImagePayloadHeaderSize`, `FreeDeltaPayloadHeaderSize`, `FreeImageRecordSize`, `FreeDeltaRecordSize`, `FreeLogMaxChainPages`, `FreeLogMaxFoldSegments`, `FreeLogMaxDeltaPages`, `FreeLogMaxIndexPages`, `PageHeaderSize`, `PageTrailerSize`, `PageRefSize`, `DevelopmentFormatVersion`, `MaxPhysicalPageSize`, `MaterializationJnlSize`.
+- **Errors**: `ErrInvalidWrite`, `ErrFreeLogCorrupt`, `ErrRetiredExtentCapacity`.
+- **Types**: `FreeExtent` (`= holepunch.Extent`), `FreeExtentIndex` (`Rebuild`, `FirstFit`, `NearestFit`, `Update`, `Len`, `StorageBytes`), `FreeLogHeader`, `FreeLogBounds`, `FreeLogPages`, `FreeOp` (`FreeOpSet`, `FreeOpDelete`), `FreeDelta`, `FreeSegment`, `FreeImageView`, `FreeDeltaView`, `FreeIndexView`, `PageKind`, `PageHeader`, `PageRef`, `PageLease`, `PageStore`, `InlineFreeDeltaSource`, `MutableStoreFileLayout`.
+- **Functions**: `MutableStoreLayout`, `InitPage`, `OpenPage`, `FreeExtentIndexCapacity`, `FreeImageRecordCapacity`, `FreeDeltaRecordCapacity`, `FreeIndexRecordCapacity`, `FreeLogReplayDemand`, `EncodeFreeImagePage`, `EncodeFreeDeltaPage`, `EncodeFreeIndexPage`, `OpenFreeImagePage`, `OpenFreeDeltaPage`, `OpenFreeIndexPage`, `ValidateFreeImagePageLoaded`, `ValidateFreeDeltaPageLoaded`, `ValidateFreeIndexPageLoaded`, `ReplayExternalFreeLog`, `ReplayInlineFreeLog`.
 
 ## `histcheck`
 
@@ -302,6 +311,16 @@ Import: `github.com/thesyncim/vibekit/ratelimit`
   - `RetryPolicy` (`MaxAttempts`, `InitialDelay`, `MaxDelay`, `Jitter`, `IsRetryable`) — `DefaultRetryPolicy`, `Backoff`
 - **Functions**: `Now() int64`, `TransientIO(err error) bool`.
 
+## `reactor`
+
+Import: `github.com/thesyncim/vibekit/reactor`
+
+- **Constants**: `EventWake`, `EventRead`, `EventWrite`, `EventErr` (`EventKind`), `ArmNone`, `ArmRead`, `ArmWrite`, `ArmReadWrite` (`ArmState`).
+- **Types**:
+  - `Poller` — `NewPoller`, `Wake`, `Arm`, `Modify`, `Remove`, `Wait`, `Close`
+  - `Ring` — `Cap`, `Len`, `IsEmpty`, `Write`, `Read`, `PeekContiguous`, `PeekPair`, `Discard`, `DrainInto`, `Reset`
+  - `Waiter` — `NewWaiter`, `Read`, `Write`, `Close`
+
 ## `resourceguard`
 
 Import: `github.com/thesyncim/vibekit/resourceguard`
@@ -434,3 +453,17 @@ Import: `github.com/thesyncim/vibekit/telemetry`
 Import: `github.com/thesyncim/vibekit/textscan`
 
 - **Functions**: `AppendJSONEscapedByte`, `EqualFoldUpper`, `FindEither`, `FindEitherScalar`, `FindJSONEscape`, `FindNonASCII`, `HasByteMask`, `Hex4`, `HexDigit`, `IsAlpha`, `IsDigit`, `IsSpace`, `Lower`, `Upper`.
+
+## `txnmarker`
+
+Import: `github.com/thesyncim/vibekit/txnmarker`
+
+- **Constants**: `TxnMarkerHeaderSize = 512`, `TxnMarkerFormat`, `TxnMarkerMinSectorSize`, `TxnMarkerMaxTables`, `TxnMarkerRecordPrefixSize`, `TxnMarkerRecordTrailerSize`, `TxnTableRefSize`.
+- **Errors**: `ErrInvalidWrite`, `ErrFaultInjected`, `ErrStrictAllocationUnsupported`, `ErrSealedCapacityMismatch`, `ErrTxnMarkerCorrupt`, `ErrTxnMarkerNoValidHeader`, `ErrTxnMarkerInvalidRecord`, `ErrTxnMarkerTruncatableTail`.
+- **Types**:
+  - `TxnMarker` — `CreateTxnMarker`, `CreateTxnMarkerAt`, `CreateTxnMarkerAtRecoveryAnchor`, `AppendDecision`, `AppendRetirement`, `Flush`, `Sync`, `Recycle`, `RecycleAtRecoveryAnchor`, `SetBufferedWrites`, `Header`, `Cursor`, `NextSequence`, `FitsRetirement`, `Path`, `EntryCurrent`, `MatchesFileDirectory`, `SameFile`, `Remove`, `Close`
+  - `TxnDecisions` — `Lookup`, `Retired`, `RetirementCount`, `RangeDecisions`, `MarkerID`, `Epoch`, `MaxTxnID`, `MaxDCSN`, `SourceDir`, `MatchesFileDirectory`
+  - `TxnMarkerInspection` — `InspectTxnMarker`, `Header`, `Cursor`, `Close`
+  - `TxnMarkerHeader`, `TxnMarkerOptions`, `TxnMarkerRecoveryAnchor`, `TxnTableRef`
+  - `FaultTxnMarker` (`NewFaultTxnMarker`, `Program`, `Faulted`, `Appends`, `Recycles`, `Syncs`, `Invalidations`), `TxnMarkerFaultPhase`, `TxnMarkerFaultPlan`
+- **Functions**: `OpenTxnMarker`, `OpenTxnMarkerAt`, `EncodeTxnMarkerHeader`, `DecodeTxnMarkerHeader`, `TxnDecisionRecordPaddedSize`, `FileMatchesDirectory`, `RegularEntryIdentity`, `StatAt`, `StrictlyAllocateFile`, `ProgramTxnMarkerCreateFault`, `TxnMarkerCreateFaulted`.

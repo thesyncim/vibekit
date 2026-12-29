@@ -11,7 +11,7 @@ GOEXPERIMENT=simd go test -count=1 ./...
 go test -tags bufpoison -count=1 ./bufpoison
 ```
 
-Runnable `Example*` doc tests are included in `binaryblit`, `bitmap`, `bytemap`, `coremesh`, `cpuwait`, `crc32c`, `delta`, `filelock`, `filterset`, `flatmap`, `histcheck`, `holepunch`, `iouring`, `keyhash`, `nodemem`, `orderedkey`, `pagechecksum`, `pageio`, `pgcopy`, `pgproto`, `pgscan`, `pgscram`, `pgstat`, `pgv3enc`, `ratelimit`, `resourceguard`, `resultformat`, `rowlock`, `saslprep`, `sequence`, `serviceerrors`, `settings`, `storekey`, `systemkey`, `tablename`, `telemetry`, and `textscan`, and execute as part of `go test ./...`.
+Runnable `Example*` doc tests are included in `binaryblit`, `bitmap`, `bytemap`, `coremesh`, `cpuwait`, `crc32c`, `delta`, `filelock`, `filterset`, `flatmap`, `freeext`, `histcheck`, `holepunch`, `iouring`, `keyhash`, `nodemem`, `orderedkey`, `pagechecksum`, `pageio`, `pgcopy`, `pgproto`, `pgscan`, `pgscram`, `pgstat`, `pgv3enc`, `ratelimit`, `reactor`, `resourceguard`, `resultformat`, `rowlock`, `saslprep`, `sequence`, `serviceerrors`, `settings`, `storekey`, `systemkey`, `tablename`, `telemetry`, `textscan`, and `txnmarker`, and execute as part of `go test ./...`.
 
 ## Fuzz Targets
 

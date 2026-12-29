@@ -18,7 +18,7 @@ Requires Go 1.27 or newer.
 
 - [Documentation Index](docs/README.md)
 - [Architecture](docs/architecture.md) — memory layouts, SIMD dispatch, `ClearAVXUpperBits()`, concurrency contracts
-- [API Reference](docs/api.md) — exported surface across all 52 packages
+- [API Reference](docs/api.md) — exported surface across all 55 packages
 - [Testing & Benchmarks](docs/testing.md) — `-race`, `-tags bufpoison`, `GOEXPERIMENT=simd`, fuzz targets, cross-builds
 
 ## Packages
@@ -39,6 +39,7 @@ Requires Go 1.27 or newer.
 | [`filelock`](docs/api.md#filelock) | Single-writer advisory file locking (`flock` / `LockFileEx`) with weak-identity in-process registry and bounded contention waiting | — |
 | [`filterset`](docs/api.md#filterset) | Flat, dense-ordinal `uint64` bitset with O(1) cached popcount and word-level window probes | `amd64`, `arm64` |
 | [`flatmap`](docs/api.md#flatmap) | Pure-Go, zero-`unsafe` open-addressed integer hash table, set, and inline 8-element `SmallSet` | — |
+| [`freeext`](docs/api.md#freeext) | Durable free-space extent tracking, zero-alloc 64-way `FreeExtentIndex`, chained segment-index pages, and bounded image-plus-delta free-log replay | — |
 | [`germanstr`](docs/api.md#germanstr) | 16-byte Umbra/DuckDB-style inline-prefix string handle and SIMD/SWAR `TextIndex` search | `amd64`, `arm64` |
 | [`histcheck`](docs/api.md#histcheck) | Pure-Go transactional history checker for linearizability, snapshot consistency, and serializability (Adya G1a/G2) with self-contained HLC `Timestamp` | — |
 | [`holepunch`](docs/api.md#holepunch) | Bounded, fair three-source sparse-file deallocation scheduler (`fallocate` / `F_PUNCHHOLE`) with completion tracking, partial extents, and backoff | — |
@@ -60,6 +61,7 @@ Requires Go 1.27 or newer.
 | [`processprofile`](docs/api.md#processprofile) | Opt-in local CPU and execution-trace flight recorder controlled by environment variables | — |
 | [`qutil`](docs/api.md#qutil) | Shared query execution utilities: cooperative `CancelFlag`, RFC 8259 `Number`, cached RE2 regex metadata, and budget/cardinality errors | — |
 | [`ratelimit`](docs/api.md#ratelimit) | Lock-free GCRA `Limiter`, blocking `Bandwidth` token bucket, and exponential `RetryPolicy` | — |
+| [`reactor`](docs/api.md#reactor) | Zero-`unsafe` event-loop primitives: power-of-2 `Ring` byte buffer, Linux epoll / BSD kqueue `Poller`, and runtime-integrated socket `Waiter` | — |
 | [`resourceguard`](docs/api.md#resourceguard) | Lock-free memory/disk watermark admission control, cgroup/RLIMIT_NOFILE startup guards, and pluggable `OffHeapMappedBytes` hook | — |
 | [`resultformat`](docs/api.md#resultformat) | Dependency-free compile-time-verified registry for fixed replicated completion grammar identifiers | — |
 | [`rowlock`](docs/api.md#rowlock) | SQL row-lock strength conflict matrix, wait modes, lease TTL, and acquisition bitmaps | — |
@@ -76,6 +78,7 @@ Requires Go 1.27 or newer.
 | [`telemetry`](docs/api.md#telemetry) | Lightweight OpenTelemetry tracing with W3C Trace Context, binary RPC propagation, zero-alloc disabled spans, and async OTLP/HTTP JSON exporter | — |
 | [`textscan`](docs/api.md#textscan) | Read-only byte scanners, escape handling, and ASCII primitives | `amd64`, `arm64` |
 | [`topk`](docs/api.md#topk) | Total-order specs, `EpochSeen` deduplication, bounded heap helpers, and cancelable in-place `TopNFunc` | — |
+| [`txnmarker`](docs/api.md#txnmarker) | File-backed single-writer transaction decision log (`txn.vtm`) with alternating CRC-32C headers, strict sealed-capacity allocation, and crash-point fault injection | — |
 | [`vecbatch`](docs/api.md#vecbatch) | Pointer-free 1,024-row columnar vectors, selection masks, arithmetic, filter, and sum kernels | `amd64`, `arm64` |
 
 ## Benchmarks
