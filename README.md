@@ -2,14 +2,14 @@
 
 Zero-cgo Go 1.27 data-structure, codec, scanning, OS/IO, and concurrency primitives extracted from [VibeDB](https://github.com/thesyncim/vibedb).
 
-- **Zero cgo**, minimal pure-Go dependency (`golang.org/x/sys` for low-level OS syscalls in `filelock`, `holepunch`, `iouring`, `netpoll`, `pageio`, `runtimeopt`, and `suspendclock`). Most packages are zero-`unsafe`; `holepunch` (Darwin `F_PUNCHHOLE`), `iouring` (Linux `io_uring` UAPI/mmap), and SIMD `pagechecksum` (`archsimd` loads) isolate minimal pure-Go `unsafe` behind narrow bounds-checked helpers.
+- **Zero cgo**, minimal pure-Go dependency (`golang.org/x/sys` for low-level OS syscalls in `filelock`, `holepunch`, `iouring`, `netpoll`, `pageio`, `runtimeopt`, and `suspendclock`). Most packages are zero-`unsafe`; `binaryblit` (`BytesOverlap`), `serviceerrors` (`ErrorTreeAcyclic`), `holepunch` (Darwin `F_PUNCHHOLE`), `iouring` (Linux `io_uring` UAPI/mmap), and SIMD `pagechecksum` (`archsimd` loads) isolate minimal pure-Go `unsafe` behind narrow bounds-checked helpers.
 - **Go 1.27 SIMD**: optional `GOEXPERIMENT=simd` acceleration via `simd/archsimd` on `amd64` (AVX2, exiting via `archsimd.ClearAVXUpperBits()`) and `arm64` (NEON), with pure-Go fallbacks everywhere else.
 - **Zero-GC hot paths**: pointer-free flat hash tables, SWAR byte-keyed arenas, adaptive bitmaps, MVCC visibility bitsets, ordered key codecs, and zero-allocation numeric/text helpers.
 
 ## Install
 
 ```bash
-go get github.com/thesyncim/vibekit@v0.6.0
+go get github.com/thesyncim/vibekit@v0.10.0
 ```
 
 Requires Go 1.27 or newer.
@@ -25,7 +25,7 @@ Requires Go 1.27 or newer.
 
 | Package | Description | SIMD (`GOEXPERIMENT=simd`) |
 | --- | --- | --- |
-| [`binaryblit`](docs/api.md#binaryblit) | Zero-alloc columnar PostgreSQL binary DataRow serializer with AVX2/NEON LE→BE swap and field-framing SIMD kernels | `amd64`, `arm64` |
+| [`binaryblit`](docs/api.md#binaryblit) | Zero-alloc columnar PostgreSQL binary DataRow serializer with AVX2/NEON LE→BE swap, field-framing SIMD kernels, and `BytesOverlap` slice-range check | `amd64`, `arm64` |
 | [`bitmap`](docs/api.md#bitmap) | Pointer-free 64K-doc adaptive Array/Run/Bitmap container with VBM1 CRC-32C codec and dense ops | `amd64`, `arm64` |
 | [`bufpoison`](docs/api.md#bufpoison) | Optional buffer-poisoning helper (`Pattern = 0xDB`) enabled under `-race` or `-tags bufpoison` | — |
 | [`bytemap`](docs/api.md#bytemap) | Pointer-free 8-way SWAR hash table, `BytesTable`, `Set`, and `OrderedSlab` keyed by `[]byte`, with pluggable `ArenaBackend`/`ArenaRegion` | — |
@@ -57,7 +57,7 @@ Requires Go 1.27 or newer.
 | [`pgscan`](docs/api.md#pgscan) | Cancelable PostgreSQL SQL lexical scanner, multi-statement iterator, and offset-preserving `$n`→`?` parameter rewriter | — |
 | [`pgscram`](docs/api.md#pgscram) | Pure-Go RFC 5802 / RFC 7677 SCRAM-SHA-256 server state machine with `saslprep` normalization and constant-time mock verification | — |
 | [`pgstat`](docs/api.md#pgstat) | Bounded `pg_stat_statements`-style SQL execution registry with streaming zero-alloc FNV-1a normalizer and 128-byte padded 16-stripe counters | — |
-| [`pgv3enc`](docs/api.md#pgv3enc) | Zero-allocation, mid-stack-inlinable PostgreSQL v3 DataRow (`'D'`) wire encoding primitives built on `fastconv` | — |
+| [`pgv3enc`](docs/api.md#pgv3enc) | Zero-allocation PostgreSQL v3 DataRow (`'D'`), `WireOp`, numeric, temporal, bytea, bpchar, and UUID wire encoding/decoding helpers built on `fastconv`, `pgproto`, and `textscan` | — |
 | [`processprofile`](docs/api.md#processprofile) | Opt-in local CPU and execution-trace flight recorder controlled by environment variables | — |
 | [`qutil`](docs/api.md#qutil) | Shared query execution utilities: cooperative `CancelFlag`, RFC 8259 `Number`, cached RE2 regex metadata, and budget/cardinality errors | — |
 | [`ratelimit`](docs/api.md#ratelimit) | Lock-free GCRA `Limiter`, blocking `Bandwidth` token bucket, and exponential `RetryPolicy` | — |
@@ -68,7 +68,7 @@ Requires Go 1.27 or newer.
 | [`runtimeopt`](docs/api.md#runtimeopt) | Opt-in Linux CPU affinity thread pinning and `GOMEMLIMIT`/`GOGC` tuning helpers | — |
 | [`saslprep`](docs/api.md#saslprep) | Pure-Go RFC 4013 SASLprep (RFC 3454) normalization with zero-alloc ASCII fast path | — |
 | [`sequence`](docs/api.md#sequence) | SQL sequence options, bounds/cycling state machine, batched store reservation, and session `currval`/`lastval` tracking | — |
-| [`serviceerrors`](docs/api.md#serviceerrors) | Error-tree pruning helper (`Without`) preserving real failures while filtering expected shutdown causes | — |
+| [`serviceerrors`](docs/api.md#serviceerrors) | Error-tree pruning (`Without`) and cycle detection (`ErrorTreeAcyclic`, zero-alloc linear fast path) preserving real failures while filtering expected shutdown causes | — |
 | [`settings`](docs/api.md#settings) | Typed GUC run-time settings registry with unit parsing, zero-alloc case-insensitive lookup, and layered precedence catalog | — |
 | [`storekey`](docs/api.md#storekey) | Immutable persistent 32-way hash trie with compact pointer-free `Location` leaves and path-copied updates | — |
 | [`suspendclock`](docs/api.md#suspendclock) | Suspend-aware elapsed clock (`CLOCK_BOOTTIME` on Linux, `CLOCK_MONOTONIC_RAW` on Darwin) | — |
