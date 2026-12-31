@@ -206,3 +206,22 @@ func TestErrorTreeAcyclicZeroAllocsLinear16(t *testing.T) {
 		t.Fatalf("ErrorTreeAcyclic(cycle 16) allocs = %v, want 0", allocs)
 	}
 }
+
+func TestErrorTreeAcyclicSingleAndMultiUnwrapOrder(t *testing.T) {
+	// Verify both single-unwrap and multi-unwrap nodes match errors.Is/As
+	// handling on both the linear fast path and the DFS fallback.
+	leaf := errors.New("leaf")
+	single := &wrapErr{msg: "single", next: leaf}
+	if !ErrorTreeAcyclic(single) {
+		t.Fatal("single unwrap chain must be acyclic")
+	}
+	multi := &multiErr{msg: "multi", children: []error{single, errors.New("other")}}
+	if !ErrorTreeAcyclic(multi) {
+		t.Fatal("multi unwrap tree must be acyclic")
+	}
+	cyc := &wrapErr{msg: "cyc"}
+	cyc.next = cyc
+	if ErrorTreeAcyclic(errors.Join(cyc, errors.New("other"))) {
+		t.Fatal("DFS path must detect cycle through single Unwrap()")
+	}
+}

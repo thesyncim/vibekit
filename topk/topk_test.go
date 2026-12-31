@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
+	"math"
 	"slices"
 	"testing"
 
@@ -43,6 +44,22 @@ func TestEpochSeen(t *testing.T) {
 	seen.Reset(64)
 	if !seen.Mark(42) {
 		t.Fatal("Mark should succeed after Reset")
+	}
+}
+
+func TestEpochSeenWraparoundClearsAllStamps(t *testing.T) {
+	var seen EpochSeen
+	seen.Reset(16)
+	if !seen.Mark(15) {
+		t.Fatal("expected Mark(15) to return true")
+	}
+	seen.epoch = math.MaxUint32
+	seen.Reset(4)
+	if seen.Has(15) {
+		t.Fatal("stale stamp beyond n survived epoch wraparound")
+	}
+	if !seen.Mark(15) {
+		t.Fatal("expected Mark(15) to return true after wraparound")
 	}
 }
 

@@ -330,6 +330,9 @@ func collectFreeLogIndex(cache PageStore,
 	if indexHead == (PageRef{}) {
 		return nil
 	}
+	if !validPhysicalPageSize(indexHead.Length) {
+		return fmt.Errorf("%w: invalid index page size", ErrFreeLogCorrupt)
+	}
 	pages.Segments = make([]FreeSegment, 0,
 		FreeLogMaxIndexPages*FreeIndexRecordCapacity(indexHead.Length))
 	for ref := indexHead; ref != (PageRef{}); {

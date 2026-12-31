@@ -52,6 +52,45 @@ func TestSwissInt64Agg(t *testing.T) {
 	}
 }
 
+func TestSwissInt64AggFlushHyperClearsValCounts(t *testing.T) {
+	agg := NewSwissInt64Agg(32, true)
+	// Lazily allocate valCounts via a nullable batch where values are NULL.
+	agg.AddInt64BatchNullable([]int64{1, 2}, []int64{10, 20}, nil, []uint64{0b11}, nil)
+	if len(agg.valCounts) != agg.cap {
+		t.Fatalf("expected valCounts allocated with len %d, got %d", agg.cap, len(agg.valCounts))
+	}
+
+	// Run hyper mode reusing the same slab capacity so flushHyper takes the else branch.
+	if _, err := agg.AddInt64BatchHyper([]int64{1, 2, 3}, []int64{10, 20, 30}, hyperexec.HyperConfig{Workers: 1}); err != nil {
+		t.Fatalf("AddInt64BatchHyper failed: %v", err)
+	}
+
+	got, ok := agg.LookupInt64(1)
+	if !ok {
+		t.Fatal("missing key 1 after flushHyper")
+	}
+	if got.Count != 1 || got.ValCount != 1 || got.Sum != 10 || got.Min != 10 || got.Max != 10 {
+		t.Fatalf("LookupInt64(1) = %+v, want {Count:1 ValCount:1 Sum:10 Min:10 Max:10}", got)
+	}
+
+	agg.AddInt64(1, 5)
+	got, ok = agg.LookupInt64(1)
+	if !ok || got.Count != 2 || got.ValCount != 2 || got.Sum != 15 || got.Min != 5 || got.Max != 10 {
+		t.Fatalf("after AddInt64(1, 5): %+v, want {Count:2 ValCount:2 Sum:15 Min:5 Max:10}", got)
+	}
+
+	var seen int
+	agg.ForEachInt64(func(k int64, a SwissAgg) {
+		seen++
+		if a.ValCount != a.Count {
+			t.Fatalf("key %d: ValCount=%d != Count=%d", k, a.ValCount, a.Count)
+		}
+	})
+	if seen != 3 {
+		t.Fatalf("ForEachInt64 visited %d groups, want 3", seen)
+	}
+}
+
 func FuzzSwissInt64Agg(f *testing.F) {
 	f.Add([]byte{1, 2, 1, 3, 2, 2, 4})
 	f.Fuzz(func(t *testing.T, keys []byte) {

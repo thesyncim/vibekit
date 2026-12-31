@@ -198,6 +198,7 @@ func (t *BytesTable) Put(key, val []byte) (replaced bool) {
 				e.valLen = uint32(len(val))
 			} else {
 				t.valDeadBytes += int(e.valLen)
+				e.valLen = 0
 				vOff, vLen := t.appendVal(val)
 				e.valOff = vOff
 				e.valLen = vLen
@@ -253,6 +254,7 @@ func (t *BytesTable) Put(key, val []byte) (replaced bool) {
 					e.valLen = uint32(len(val))
 				} else {
 					t.valDeadBytes += int(e.valLen)
+					e.valLen = 0
 					vOff, vLen := t.appendVal(val)
 					e.valOff = vOff
 					e.valLen = vLen
@@ -357,6 +359,7 @@ func (t *BytesTable) PutString(key, val string) (replaced bool) {
 				e.valLen = uint32(len(val))
 			} else {
 				t.valDeadBytes += int(e.valLen)
+				e.valLen = 0
 				vOff, vLen := t.appendValString(val)
 				e.valOff = vOff
 				e.valLen = vLen
@@ -412,6 +415,7 @@ func (t *BytesTable) PutString(key, val string) (replaced bool) {
 					e.valLen = uint32(len(val))
 				} else {
 					t.valDeadBytes += int(e.valLen)
+					e.valLen = 0
 					vOff, vLen := t.appendValString(val)
 					e.valOff = vOff
 					e.valLen = vLen
