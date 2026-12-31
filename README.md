@@ -9,7 +9,7 @@ Zero-cgo Go 1.27 data-structure, codec, scanning, OS/IO, and concurrency primiti
 ## Install
 
 ```bash
-go get github.com/thesyncim/vibekit@v0.10.0
+go get github.com/thesyncim/vibekit@v0.11.0
 ```
 
 Requires Go 1.27 or newer.
@@ -61,7 +61,7 @@ Requires Go 1.27 or newer.
 | [`processprofile`](docs/api.md#processprofile) | Opt-in local CPU and execution-trace flight recorder controlled by environment variables | — |
 | [`qutil`](docs/api.md#qutil) | Shared query execution utilities: cooperative `CancelFlag`, RFC 8259 `Number`, cached RE2 regex metadata, and budget/cardinality errors | — |
 | [`ratelimit`](docs/api.md#ratelimit) | Lock-free GCRA `Limiter`, blocking `Bandwidth` token bucket, and exponential `RetryPolicy` | — |
-| [`reactor`](docs/api.md#reactor) | Zero-`unsafe` event-loop primitives: power-of-2 `Ring` byte buffer, Linux epoll / BSD kqueue `Poller`, and runtime-integrated socket `Waiter` | — |
+| [`reactor`](docs/api.md#reactor) | Zero-`unsafe` event-loop primitives: power-of-2 `Ring` byte buffer, Linux epoll / BSD kqueue `Poller`, and single-descriptor socket `Waiter` | — |
 | [`resourceguard`](docs/api.md#resourceguard) | Lock-free memory/disk watermark admission control, cgroup/RLIMIT_NOFILE startup guards, and pluggable `OffHeapMappedBytes` hook | — |
 | [`resultformat`](docs/api.md#resultformat) | Dependency-free compile-time-verified registry for fixed replicated completion grammar identifiers | — |
 | [`rowlock`](docs/api.md#rowlock) | SQL row-lock strength conflict matrix, wait modes, lease TTL, and acquisition bitmaps | — |
@@ -82,6 +82,11 @@ Requires Go 1.27 or newer.
 | [`vecbatch`](docs/api.md#vecbatch) | Pointer-free 1,024-row columnar vectors, selection masks, arithmetic, filter, and sum kernels | `amd64`, `arm64` |
 
 ## Benchmarks
+
+The [reactor handoff](docs/testing.md#reactor-socket-ownership) takes a
+median 1.44 µs per one-byte exchange on an established socket, with
+0 B/op and 0 allocs/op across five 250 ms samples on Apple M4 Max
+(`darwin/arm64`, Go 1.27.0, four processors). Socket setup is separate.
 
 Measured on **Apple M4 Max** (`darwin/arm64`, `go1.27.0`, `GOEXPERIMENT=simd`, `-benchtime=250ms`, `-benchmem`). Reproduce with the command in [docs/testing.md](docs/testing.md#benchmarks).
 
