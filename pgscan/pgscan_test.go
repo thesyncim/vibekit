@@ -97,3 +97,24 @@ func TestDollarQuotedAndCancel(t *testing.T) {
 		t.Fatalf("want cancel error, got %v", err)
 	}
 }
+
+func TestRewriteNumberedParametersIdentifierDollars(t *testing.T) {
+	sql := "SELECT foo$1, bar$0, baz$999999, caf\u00e9$1, $2, a$$1"
+	got, order, highest, err := RewriteNumberedParameters(sql, nil)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	want := "SELECT foo$1, bar$0, baz$999999, caf\u00e9$1, ? , a$$1"
+	if got != want {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+	if !slices.Equal(order, []int{2}) || highest != 2 {
+		t.Fatalf("order=%v highest=%d, want [2] 2", order, highest)
+	}
+
+	noParams := "SELECT foo$1, bar$0, a$$1"
+	got, order, highest, err = RewriteNumberedParameters(noParams, nil)
+	if err != nil || got != noParams || order != nil || highest != 0 {
+		t.Fatalf("got (%q, %v, %d, %v), want unchanged with nil order", got, order, highest, err)
+	}
+}

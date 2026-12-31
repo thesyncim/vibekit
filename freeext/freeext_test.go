@@ -2,6 +2,8 @@ package freeext
 
 import (
 	"bytes"
+	"errors"
+	"math"
 	"testing"
 )
 
@@ -118,5 +120,20 @@ func TestFreeLogReplayRoundTrip(t *testing.T) {
 	bad[PageHeaderSize+8] ^= 0xff
 	if _, _, err := OpenPage(bad); err == nil {
 		t.Fatal("expected checksum failure on tampered page")
+	}
+}
+
+func TestCollectFreeLogIndexRejectsInvalidPageSize(t *testing.T) {
+	bounds := FreeLogBounds{FileEnd: 1 << 20, NextLogicalID: 100}
+	for _, length := range []uint32{0, 3000, math.MaxUint32} {
+		var pages FreeLogPages
+		ref := PageRef{Offset: 4096, LogicalID: 1, Generation: 1, Length: length, Kind: PageFreeIndex}
+		err := collectFreeLogIndex(memStore{}, ref, bounds, &pages)
+		if !errors.Is(err, ErrFreeLogCorrupt) {
+			t.Fatalf("length=%d: got err %v, want ErrFreeLogCorrupt", length, err)
+		}
+		if pages.Segments != nil {
+			t.Fatalf("length=%d: expected no Segments allocation", length)
+		}
 	}
 }

@@ -322,6 +322,7 @@ func (t *SwissInt64Agg) flushHyper() {
 	} else {
 		fillSwissCtrlEmpty(t.ctrl)
 		t.len = 0
+		t.valCounts = nil
 	}
 	for _, gr := range groups {
 		idx := t.insertEmpty(swissHashInt64(gr.Key, t.seed))

@@ -20,6 +20,12 @@ func Without(err error, expected ...error) error {
 			return nil
 		}
 	}
+	if wrapped, ok := err.(interface{ Unwrap() error }); ok {
+		if inner := wrapped.Unwrap(); inner != nil && Without(inner, expected...) == nil {
+			return nil
+		}
+		return err
+	}
 	if joined, ok := err.(interface{ Unwrap() []error }); ok {
 		var remaining []error
 		for _, child := range joined.Unwrap() {
@@ -28,11 +34,6 @@ func Without(err error, expected ...error) error {
 			}
 		}
 		return errors.Join(remaining...)
-	}
-	if wrapped, ok := err.(interface{ Unwrap() error }); ok {
-		if inner := wrapped.Unwrap(); inner != nil && Without(inner, expected...) == nil {
-			return nil
-		}
 	}
 	return err
 }

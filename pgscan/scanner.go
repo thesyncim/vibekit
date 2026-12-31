@@ -686,6 +686,10 @@ func RewriteNumberedParameters(src string, check func() error) (string, []int, i
 			i++
 		case '$':
 			start := i
+			if start > 0 && (IsWordByte(src[start-1]) || src[start-1] == '$' || src[start-1] >= 0x80) {
+				i++
+				continue
+			}
 			i++
 			var digitCheck int
 			for i < len(src) && src[i] >= '0' && src[i] <= '9' {

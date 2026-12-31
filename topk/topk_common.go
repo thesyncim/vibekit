@@ -121,7 +121,7 @@ func (e *EpochSeen) Reset(n int) {
 	}
 	e.epoch++
 	if e.epoch == 0 {
-		clear(e.stamps[:n])
+		clear(e.stamps)
 		e.epoch = 1
 	}
 }

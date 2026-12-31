@@ -63,19 +63,19 @@ func ErrorTreeAcyclic(root error) bool {
 		}
 		seen[seenN] = id
 		seenN++
+		if u, ok := cur.(interface{ Unwrap() error }); ok {
+			next := u.Unwrap()
+			if next == nil {
+				return true
+			}
+			cur = next
+			continue
+		}
 		if _, isMulti := cur.(interface{ Unwrap() []error }); isMulti {
 			linear = false
 			break
 		}
-		u, ok := cur.(interface{ Unwrap() error })
-		if !ok {
-			return true
-		}
-		next := u.Unwrap()
-		if next == nil {
-			return true
-		}
-		cur = next
+		return true
 	}
 	if linear {
 		return true
@@ -183,6 +183,13 @@ func ErrorTreeAcyclic(root error) bool {
 		stack = append(stack, frame{err: current.err, exit: true})
 
 		switch unwrapped := current.err.(type) {
+		case interface{ Unwrap() error }:
+			if next := unwrapped.Unwrap(); next != nil {
+				if len(stack) >= maxErrorTreeNodes {
+					return false
+				}
+				stack = append(stack, frame{err: next})
+			}
 		case interface{ Unwrap() []error }:
 			children := unwrapped.Unwrap()
 			if len(children) > maxErrorTreeNodes-visited ||
@@ -191,13 +198,6 @@ func ErrorTreeAcyclic(root error) bool {
 			}
 			for i := len(children) - 1; i >= 0; i-- {
 				stack = append(stack, frame{err: children[i]})
-			}
-		case interface{ Unwrap() error }:
-			if next := unwrapped.Unwrap(); next != nil {
-				if len(stack) >= maxErrorTreeNodes {
-					return false
-				}
-				stack = append(stack, frame{err: next})
 			}
 		}
 	}

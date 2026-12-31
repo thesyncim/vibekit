@@ -398,3 +398,34 @@ func TestBytesTableStringMethodsParityAndZeroAllocs(t *testing.T) {
 		t.Fatalf("BytesTable *String warm allocs = %.2f, want 0", allocs)
 	}
 }
+
+func TestBytesTableOverwriteCompactionDropsDeadBytes(t *testing.T) {
+	v1 := bytes.Repeat([]byte("a"), 8192)
+	v2 := bytes.Repeat([]byte("b"), 10000)
+
+	t.Run("Put", func(t *testing.T) {
+		tbl := NewBytesTable(1)
+		defer tbl.Close()
+		tbl.Put([]byte("k"), v1)
+		tbl.Put([]byte("k"), v2)
+		if got, ok := tbl.Get([]byte("k")); !ok || !bytes.Equal(got, v2) {
+			t.Fatalf("Get mismatch: ok=%v len=%d", ok, len(got))
+		}
+		if got := tbl.ValArenaBytes(); got != len(v2) {
+			t.Fatalf("ValArenaBytes = %d, want %d (stale bytes re-copied during compaction)", got, len(v2))
+		}
+	})
+
+	t.Run("PutString", func(t *testing.T) {
+		tbl := NewBytesTable(1)
+		defer tbl.Close()
+		tbl.PutString("k", string(v1))
+		tbl.PutString("k", string(v2))
+		if got, ok := tbl.GetString("k"); !ok || !bytes.Equal(got, v2) {
+			t.Fatalf("GetString mismatch: ok=%v len=%d", ok, len(got))
+		}
+		if got := tbl.ValArenaBytes(); got != len(v2) {
+			t.Fatalf("ValArenaBytes = %d, want %d (stale bytes re-copied during compaction)", got, len(v2))
+		}
+	})
+}

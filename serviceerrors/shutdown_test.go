@@ -70,3 +70,30 @@ func TestWithoutPreservesIndependentFailures(t *testing.T) {
 		t.Fatal("an unobserved signal cause was ignored")
 	}
 }
+
+func TestWithoutSingleAndMultiUnwrap(t *testing.T) {
+	failure := errors.New("boom")
+	singleCanceled := &countingWrapError{inner: context.Canceled}
+	if err := Without(singleCanceled, context.Canceled); err != nil {
+		t.Fatalf("expected nil, got %v", err)
+	}
+	if singleCanceled.calls != 1 {
+		t.Fatalf("Unwrap called %d times, want 1", singleCanceled.calls)
+	}
+
+	singleFailure := &countingWrapError{inner: failure}
+	if err := Without(singleFailure, context.Canceled); err != singleFailure {
+		t.Fatalf("expected original error preserved, got %v", err)
+	}
+	if singleFailure.calls != 1 {
+		t.Fatalf("Unwrap called %d times, want 1", singleFailure.calls)
+	}
+
+	singleNil := &countingWrapError{inner: nil}
+	if err := Without(singleNil, context.Canceled); err != singleNil {
+		t.Fatalf("expected nil-inner wrapper preserved, got %v", err)
+	}
+	if singleNil.calls != 1 {
+		t.Fatalf("Unwrap called %d times, want 1", singleNil.calls)
+	}
+}
