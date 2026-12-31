@@ -75,6 +75,7 @@ type PunchFunc func(file *os.File, offset, length uint64) (supported bool, err e
 
 // AppendPendingFunc appends up to limit punchable extents strictly after
 // cursor for (current, fallback) and reports whether the prefix is exhausted.
+// The callback may use dst only during the call. It must not retain it.
 type AppendPendingFunc func(
 	dst []Extent,
 	current, fallback uint64,
@@ -149,6 +150,8 @@ type BatchInput struct {
 // metric state across durability boundaries. Callers serialize mutating calls
 // with their writer lock.
 type Scheduler struct {
+	// Source discovery borrows one extent at a time under the writer lock.
+	probe             [1]Extent
 	completions       [CompletionSlots]Extent
 	completionVictim  uint64
 	reusableCursor    uint64
@@ -514,10 +517,9 @@ func (s *Scheduler) Discover(b *Batch, in BatchInput) {
 func (s *Scheduler) probeSources(b *Batch, in BatchInput) {
 	for turn := 0; turn < SourceCount; turn++ {
 		candidateSource := (b.Source + turn) % SourceCount
-		var probe [1]Extent
 		switch candidateSource {
 		case 0:
-			copied, next := AppendOffsetWindow(probe[:0], in.Reusable, b.ReusableCursor, 1)
+			copied, next := AppendOffsetWindow(s.probe[:0], in.Reusable, b.ReusableCursor, 1)
 			b.sourceActive[candidateSource] = len(copied) != 0
 			if !b.sourceActive[candidateSource] {
 				b.ReusableCursor = next
@@ -526,14 +528,14 @@ func (s *Scheduler) probeSources(b *Batch, in BatchInput) {
 			if in.AppendPending == nil {
 				b.sourceActive[candidateSource] = false
 			} else {
-				copied, next, _ := in.AppendPending(probe[:0], b.CurrentGeneration, b.FallbackGen, b.PendingCursor, 1)
+				copied, next, _ := in.AppendPending(s.probe[:0], b.CurrentGeneration, b.FallbackGen, b.PendingCursor, 1)
 				b.sourceActive[candidateSource] = len(copied) != 0
 				if !b.sourceActive[candidateSource] {
 					b.PendingCursor = next
 				}
 			}
 		case 2:
-			copied, next := AppendIndexWindow(probe[:0], in.Absorbed, b.AbsorbedCursor, 1)
+			copied, next := AppendIndexWindow(s.probe[:0], in.Absorbed, b.AbsorbedCursor, 1)
 			b.sourceActive[candidateSource] = len(copied) != 0
 			if !b.sourceActive[candidateSource] {
 				b.AbsorbedCursor = next
