@@ -240,3 +240,48 @@ func FuzzAppendOffsetWindow(f *testing.F) {
 		_ = next
 	})
 }
+
+func discoveryInput() BatchInput {
+	const page = 4096
+	return BatchInput{
+		Scratch:            make([]Extent, 0, SourceCount),
+		CurrentGeneration:  10,
+		FallbackGeneration: 8,
+		Reusable:           []Extent{{Offset: page, Length: page, RetiredGeneration: 1}},
+		Absorbed:           []Extent{{Offset: 7 * page, Length: page, RetiredGeneration: 3}},
+		AppendPending: func(dst []Extent, _, _ uint64, cursor Cursor, limit int) ([]Extent, Cursor, bool) {
+			if cursor.After.Offset != 0 || limit == 0 {
+				return dst, cursor, true
+			}
+			e := Extent{Offset: 4 * page, Length: page, RetiredGeneration: 2}
+			return append(dst, e), Cursor{After: e}, true
+		},
+	}
+}
+
+func BenchmarkDiscover(b *testing.B) {
+	var s Scheduler
+	var batch Batch
+	in := discoveryInput()
+	b.ReportAllocs()
+	for b.Loop() {
+		s.Discover(&batch, in)
+	}
+}
+
+func TestDiscoverZeroAlloc(t *testing.T) {
+	var s Scheduler
+	var batch Batch
+	in := discoveryInput()
+	for i := range SourceCount {
+		s.candidateSource = uint8(i)
+		if got := testing.AllocsPerRun(100, func() {
+			s.Discover(&batch, in)
+		}); got != 0 {
+			t.Fatalf("source %d: %g allocations", i, got)
+		}
+		if len(batch.Ranges) != SourceCount || batch.Ranges[0].Offset != uint64(1+3*i)*4096 {
+			t.Fatalf("source %d: %v", i, batch.Ranges)
+		}
+	}
+}

@@ -161,6 +161,11 @@ Import: `github.com/thesyncim/vibekit/holepunch`
   - `Scheduler` — `AbsorbedCursor`, `CanRun`, `ClearCompletions`, `Completed`, `Disabled`, `Discover`, `Execute`, `Generation`, `InBackoff`, `Metrics`, `PendingCursor`, `PunchConstituents`, `PunchExtent`, `RecordGeneration`, `RememberCompletion`, `ResetAbsorbedCursor`, `ReusableCursor`, `RewindReusable`, `SetBaseBackoff`, `SetCandidateFencedHook`, `SetCursors`, `SetNowFunc`, `SetPunchFunc`.
 - **Functions**: `Adjacent`, `AppendIndexWindow`, `AppendOffsetWindow`, `CandidatePrefix`, `PunchHole`, `RunContinues`, `ValidateExtent`.
 
+Serialize `Discover` with the writer lock. The scheduler reuses a single
+extent for probing all three sources. `AppendPending` borrows its destination
+only for the call. Keep `BatchInput.Scratch` available through `Execute`,
+then clear the used range before reusing the storage.
+
 ## `iouring`
 
 Import: `github.com/thesyncim/vibekit/iouring`
