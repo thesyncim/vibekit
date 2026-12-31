@@ -11,8 +11,9 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// Waiter reads and writes a non-blocking socket via a duplicated descriptor
-// integrated with Go's netpoller so parked workers yield their P.
+// Waiter owns a nonblocking socket registered with Go's netpoller. Only
+// one worker may use it at a time. Read and Write borrow their argument
+// until return. A poller may rearm the socket between worker turns.
 type Waiter struct {
 	file *os.File
 	raw  syscall.RawConn
@@ -26,13 +27,23 @@ type Waiter struct {
 	read, write func(fd uintptr) bool
 }
 
-// NewWaiter duplicates fd (with FD_CLOEXEC) and registers it with Go's netpoller.
-func NewWaiter(fd int) (*Waiter, error) {
-	dup, err := unix.FcntlInt(uintptr(fd), unix.F_DUPFD_CLOEXEC, 0)
+// AdoptWaiter takes exclusive ownership of an open nonblocking socket on
+// supported Unix platforms. It consumes fd even on error. The caller must
+// disarm its poller before each worker turn and remove fd before Close.
+// Never close fd separately or let another owner change its blocking mode.
+func AdoptWaiter(fd int) (*Waiter, error) {
+	flags, err := unix.FcntlInt(uintptr(fd), unix.F_GETFL, 0)
 	if err != nil {
+		if err != unix.EBADF {
+			_ = unix.Close(fd)
+		}
 		return nil, err
 	}
-	w := &Waiter{file: os.NewFile(uintptr(dup), "reactor"), fd: dup}
+	if flags&unix.O_NONBLOCK == 0 {
+		_ = unix.Close(fd)
+		return nil, os.ErrInvalid
+	}
+	w := &Waiter{file: os.NewFile(uintptr(fd), "reactor"), fd: fd}
 	if err := w.file.SetDeadline(time.Time{}); err != nil {
 		_ = w.file.Close()
 		return nil, err
@@ -60,7 +71,10 @@ func ignoringInterrupts(call func(int, []byte) (int, error), fd int, b []byte) (
 	}
 }
 
-// Close closes the duplicated descriptor.
+// ReadDeadline reports the last successfully installed read deadline.
+func (w *Waiter) ReadDeadline() time.Time { return w.readUntil }
+
+// Close releases the socket after the last worker and poller use.
 func (w *Waiter) Close() error { return w.file.Close() }
 
 // Read reads from the socket, honoring deadline until.

@@ -94,7 +94,7 @@ Every `amd64` AVX2 kernel calls `archsimd.ClearAVXUpperBits()` before returning 
 | `pagechecksum` | `amd64`, `arm64` (`GOEXPERIMENT=simd`), std | AVX-512 VPCLMULQDQ / 8-stream AVX PCLMULQDQ on `amd64`; 4- and 9-stream PMULL on `arm64`; `crc32c.Checksum` elsewhere. |
 | `runtimeopt` | `linux`, `!linux` | `sched_setaffinity` pinning on Linux; `runtime.LockOSThread()` returning `pinned=false, err=nil` elsewhere. |
 | `suspendclock` | `linux`, `darwin`, `!linux && !darwin` | `CLOCK_BOOTTIME` on Linux, `CLOCK_MONOTONIC_RAW` (`mach_continuous_time`) on Darwin; `max(monotonic, wall)` fallback elsewhere. |
-| `reactor` | `linux`, `darwin \|\| freebsd \|\| netbsd \|\| openbsd`, unix, other | `epoll` + `eventfd` on Linux, `kqueue` + `EVFILT_USER` on Darwin/BSD, runtime-integrated `Waiter` on Unix; `ErrUnsupported` stubs elsewhere. |
+| `reactor` | `linux`, `darwin \|\| freebsd \|\| netbsd \|\| openbsd`, unix, other | `epoll` + `eventfd` on Linux, `kqueue` + `EVFILT_USER` on Darwin/BSD, runtime-integrated `Waiter` owning one socket across worker turns on Unix, `ErrUnsupported` stubs elsewhere. |
 | `txnmarker` | `linux`, `darwin`, `(linux \|\| darwin) && (amd64 \|\| arm64)`, other | `fallocate(FALLOC_FL_UNSHARE_RANGE)` strict allocation proof on Linux; `fstatat` identity checks on Linux/Darwin amd64/arm64; portable stubs elsewhere. |
 
 ## Concurrency Contracts

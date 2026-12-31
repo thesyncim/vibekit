@@ -83,3 +83,11 @@ GOOS=darwin GOARCH=arm64 go build ./...
 ## CI
 
 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs `go vet ./...`, `go test -race -count=1 ./...`, `GOEXPERIMENT=simd go test -count=1 ./...`, `go test -tags bufpoison -count=1 ./bufpoison`, 2-second fuzz smoke runs for `FuzzFlatMapModel`, `FuzzOrderedKeyRoundTrip`, and `FuzzBitmapOps`, and the cross-compilation matrix above on every push and pull request.
+
+## Reactor socket ownership
+
+Run `go test -race -count=3 ./reactor` on Linux or a supported BSD host.
+The socket pair tests cover failed adoption, polling between worker turns,
+deadline recovery, release of borrowed buffers and EOF after close.
+`go test -run '^$' -bench '^BenchmarkWaiterHandoff$' -benchmem ./reactor`
+measures a one-byte peer write and worker read on an established socket.

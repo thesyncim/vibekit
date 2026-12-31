@@ -324,7 +324,16 @@ Import: `github.com/thesyncim/vibekit/reactor`
 - **Types**:
   - `Poller` — `NewPoller`, `Wake`, `Arm`, `Modify`, `Remove`, `Wait`, `Close`
   - `Ring` — `Cap`, `Len`, `IsEmpty`, `Write`, `Read`, `PeekContiguous`, `PeekPair`, `Discard`, `DrainInto`, `Reset`
-  - `Waiter` — `NewWaiter`, `Read`, `Write`, `Close`
+  - `Waiter` — `AdoptWaiter`, `ReadDeadline`, `Read`, `Write`, `Close`
+
+On Linux, Darwin, FreeBSD, NetBSD and OpenBSD, `AdoptWaiter(fd)` takes
+ownership of one open nonblocking socket and closes it on failure. The
+caller sets close-on-exec before adoption. Keep the waiter alive while
+the poller uses its descriptor. Remove the socket from the poller before
+each worker turn. Rearm it after the last synchronous call returns.
+`Read` and `Write` release the caller's slice before returning. Call
+`Close` once after removing the socket and finishing the last worker turn.
+Unsupported platforms reject adoption without taking ownership.
 
 ## `resourceguard`
 
