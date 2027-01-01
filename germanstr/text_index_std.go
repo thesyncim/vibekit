@@ -44,7 +44,7 @@ func textIndex(text, needle []byte) int {
 		for off, m := range [4]uint64{ma, mc, me, mg} {
 			for ; m != 0; m &= m - 1 {
 				begin := at + off*8 + bits.TrailingZeros64(m)/8
-				if gap == 1 || bytes.Equal(text[begin+1:begin+gap], needle[1:gap]) {
+				if bytes.Equal(text[begin:begin+len(needle)], needle) {
 					return begin
 				}
 			}
@@ -56,7 +56,7 @@ func textIndex(text, needle []byte) int {
 		found := ((w0 - swarOnes) & ^w0) & ((w1 - swarOnes) & ^w1) & swarHigh
 		for ; found != 0; found &= found - 1 {
 			begin := at + bits.TrailingZeros64(found)/8
-			if gap == 1 || bytes.Equal(text[begin+1:begin+gap], needle[1:gap]) {
+			if bytes.Equal(text[begin:begin+len(needle)], needle) {
 				return begin
 			}
 		}
