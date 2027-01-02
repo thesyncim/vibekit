@@ -94,14 +94,12 @@ func ConsumeBinaryHeader(buf []byte, usingPending bool, pending *[]byte, headerD
 	return BinaryHeaderLen, true, nil
 }
 
-// ParseBinaryTrailer verifies that a binary COPY stream consumed its header,
-// saw the -1 trailer, and has no trailing partial tuple bytes.
+// ParseBinaryTrailer verifies that a binary COPY stream consumed its header
+// and ended cleanly at a tuple boundary, either with the optional -1 trailer
+// or at EOF with no trailing partial tuple bytes.
 func ParseBinaryTrailer(buf []byte, headerDone, eofTrailer bool) error {
 	if !headerDone {
 		return pgproto.NewError(pgproto.SQLStateBadCopyFileFormat, "unexpected EOF in COPY binary header")
-	}
-	if !eofTrailer {
-		return pgproto.NewError(pgproto.SQLStateBadCopyFileFormat, "unexpected EOF in COPY binary data (missing end-of-data trailer)")
 	}
 	if len(buf) != 0 {
 		return pgproto.NewError(pgproto.SQLStateBadCopyFileFormat, "truncated tuple in COPY binary data")
