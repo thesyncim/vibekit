@@ -280,6 +280,20 @@ func (s *ColumnarStage) storeTextField(colIdx, row int, raw []byte, hasBackslash
 	return nil
 }
 
+func binaryColMaxAdd(kind BinaryKind, bufLen int) uint64 {
+	n := uint64(bufLen)
+	switch kind {
+	case BinTimestamp, BinTimestamptz:
+		return (n / 12) * 27
+	case BinDate:
+		return (n / 8) * 10
+	case BinBytea, BinUUID:
+		return n * 2
+	default:
+		return n
+	}
+}
+
 func (s *ColumnarStage) feedBinaryFast(chunk []byte, onBatch func(cols []ColumnSlab, rows int) error) error {
 	if s.eofSeen {
 		return pgproto.NewError(pgproto.SQLStateBadCopyFileFormat, "COPY binary data found after end-of-data trailer")
@@ -296,19 +310,10 @@ func (s *ColumnarStage) feedBinaryFast(chunk []byte, onBatch func(cols []ColumnS
 	var tsCache TimestampCache
 
 	arenaSafe := true
-	maxRowsInBuf := uint64(bufLen / 2)
 	for c := range s.slabs {
 		if s.slabs[c].Kind == ColBytes {
-			var maxAdd uint64
-			switch s.specs[c].binKind {
-			case BinTimestamp, BinTimestamptz:
-				maxAdd = maxRowsInBuf * 27
-			case BinDate:
-				maxAdd = maxRowsInBuf * 10
-			default:
-				maxAdd = uint64(bufLen)
-			}
-			if uint64(len(s.slabs[c].Data))+maxAdd > math.MaxUint32 {
+			maxAdd := binaryColMaxAdd(s.specs[c].binKind, bufLen)
+			if maxAdd > math.MaxUint32 || uint64(len(s.slabs[c].Data)) > math.MaxUint32-maxAdd {
 				arenaSafe = false
 				break
 			}

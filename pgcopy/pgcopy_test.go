@@ -244,6 +244,34 @@ func TestColumnarStageWarmZeroAllocs(t *testing.T) {
 	}
 }
 
+func TestBinaryColMaxAddBounds(t *testing.T) {
+	cases := []struct {
+		kind    BinaryKind
+		wireLen int
+		maxOut  uint64
+	}{
+		{BinText, 4 + 64, 64},
+		{BinJSON, 4 + 64, 64},
+		{BinJSONB, 4 + 65, 64},
+		{BinBytea, 4 + 0, 2},
+		{BinBytea, 4 + 1, 4},
+		{BinBytea, 4 + 54, 110},
+		{BinUUID, 4 + 16, 36},
+		{BinDate, 4 + 4, 10},
+		{BinTimestamp, 4 + 8, 27},
+		{BinTimestamptz, 4 + 8, 27},
+	}
+	for _, tc := range cases {
+		if got := binaryColMaxAdd(tc.kind, tc.wireLen); got < tc.maxOut {
+			t.Fatalf("binaryColMaxAdd(kind=%d, wireLen=%d) = %d, want >= %d", tc.kind, tc.wireLen, got, tc.maxOut)
+		}
+		// Repeated rows in one buffer must also stay bounded.
+		if got := binaryColMaxAdd(tc.kind, tc.wireLen*17); got < tc.maxOut*17 {
+			t.Fatalf("binaryColMaxAdd(kind=%d, wireLen=%d) = %d, want >= %d", tc.kind, tc.wireLen*17, got, tc.maxOut*17)
+		}
+	}
+}
+
 func appendBinaryInt4Row(dst []byte, vals ...int32) []byte {
 	dst = binary.BigEndian.AppendUint16(dst, uint16(len(vals)))
 	for _, v := range vals {
