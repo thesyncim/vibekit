@@ -243,3 +243,142 @@ func TestColumnarStageWarmZeroAllocs(t *testing.T) {
 		t.Fatalf("warm CSV Feed allocs/run = %.2f, want 0", a)
 	}
 }
+
+func appendBinaryInt4Row(dst []byte, vals ...int32) []byte {
+	dst = binary.BigEndian.AppendUint16(dst, uint16(len(vals)))
+	for _, v := range vals {
+		dst = binary.BigEndian.AppendUint32(dst, 4)
+		dst = binary.BigEndian.AppendUint32(dst, uint32(v))
+	}
+	return dst
+}
+
+func TestBinaryCopyOptionalEOFTrailer(t *testing.T) {
+	specs := []ColumnSpec{SpecInt(32), SpecInt(32)}
+
+	decode := func(stream []byte, chunkSize int) ([][2]int32, error) {
+		st, err := NewColumnarStage(specs, StageOptions{Format: FormatBinary, BatchRows: 8})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var rows [][2]int32
+		cb := func(cols []ColumnSlab, n int) error {
+			for r := range n {
+				rows = append(rows, [2]int32{int32(cols[0].Ints[r]), int32(cols[1].Ints[r])})
+			}
+			return nil
+		}
+		if chunkSize <= 0 {
+			chunkSize = len(stream)
+		}
+		for off := 0; off < len(stream); off += chunkSize {
+			end := min(off+chunkSize, len(stream))
+			if err := st.Feed(stream[off:end], cb); err != nil {
+				return rows, err
+			}
+		}
+		if err := st.Finish(cb); err != nil {
+			return rows, err
+		}
+		return rows, nil
+	}
+
+	// Clean EOF at tuple boundary with 0 rows (no 0xffff trailer, matches pgx/v5 CopyFrom).
+	headerOnly := AppendBinaryHeader(nil)
+	if rows, err := decode(headerOnly, 0); err != nil || len(rows) != 0 {
+		t.Fatalf("0 rows without trailer: rows=%v err=%v", rows, err)
+	}
+	if rows, err := decode(headerOnly, 5); err != nil || len(rows) != 0 {
+		t.Fatalf("0 rows without trailer (chunked): rows=%v err=%v", rows, err)
+	}
+
+	// Clean EOF at tuple boundary with N rows (no 0xffff trailer).
+	nRowsNoTrailer := AppendBinaryHeader(nil)
+	nRowsNoTrailer = appendBinaryInt4Row(nRowsNoTrailer, 1, 10)
+	nRowsNoTrailer = appendBinaryInt4Row(nRowsNoTrailer, 2, 20)
+	nRowsNoTrailer = appendBinaryInt4Row(nRowsNoTrailer, -3, 30)
+	want := [][2]int32{{1, 10}, {2, 20}, {-3, 30}}
+	for _, cs := range []int{0, 1, 7} {
+		rows, err := decode(nRowsNoTrailer, cs)
+		if err != nil {
+			t.Fatalf("N rows without trailer (chunk=%d): %v", cs, err)
+		}
+		if !slices.Equal(rows, want) {
+			t.Fatalf("N rows without trailer (chunk=%d): got %v, want %v", cs, rows, want)
+		}
+	}
+
+	// Explicit 0xffff trailer still succeeds for 0 rows and N rows.
+	zeroWithTrailer := AppendBinaryTrailer(AppendBinaryHeader(nil))
+	if rows, err := decode(zeroWithTrailer, 0); err != nil || len(rows) != 0 {
+		t.Fatalf("0 rows with trailer: rows=%v err=%v", rows, err)
+	}
+	nRowsWithTrailer := AppendBinaryTrailer(slices.Clone(nRowsNoTrailer))
+	if rows, err := decode(nRowsWithTrailer, 0); err != nil || !slices.Equal(rows, want) {
+		t.Fatalf("N rows with trailer: rows=%v err=%v", rows, err)
+	}
+
+	// 1-byte truncated trailer must fail with 22P04.
+	truncTrailer := append(slices.Clone(nRowsNoTrailer), 0xff)
+	if _, err := decode(truncTrailer, 0); pgproto.SQLStateOr(err, "") != pgproto.SQLStateBadCopyFileFormat {
+		t.Fatalf("1-byte truncated trailer: got err=%v, want SQLSTATE 22P04", err)
+	}
+	truncTrailerZero := append(AppendBinaryHeader(nil), 0xff)
+	if _, err := decode(truncTrailerZero, 0); pgproto.SQLStateOr(err, "") != pgproto.SQLStateBadCopyFileFormat {
+		t.Fatalf("1-byte truncated trailer (0 rows): got err=%v, want SQLSTATE 22P04", err)
+	}
+
+	// Single trailing garbage byte after tuple boundary must fail with 22P04.
+	trailingByte := append(slices.Clone(nRowsNoTrailer), 0x00)
+	if _, err := decode(trailingByte, 0); pgproto.SQLStateOr(err, "") != pgproto.SQLStateBadCopyFileFormat {
+		t.Fatalf("1 trailing byte: got err=%v, want SQLSTATE 22P04", err)
+	}
+
+	// Mid-tuple EOF (truncated header, truncated field length, truncated payload) must fail with 22P04.
+	if _, err := decode(headerOnly[:BinaryHeaderLen-1], 0); pgproto.SQLStateOr(err, "") != pgproto.SQLStateBadCopyFileFormat {
+		t.Fatalf("truncated header: got err=%v, want SQLSTATE 22P04", err)
+	}
+	midTuple := nRowsNoTrailer[:len(nRowsNoTrailer)-2]
+	if _, err := decode(midTuple, 0); pgproto.SQLStateOr(err, "") != pgproto.SQLStateBadCopyFileFormat {
+		t.Fatalf("mid-tuple EOF (payload): got err=%v, want SQLSTATE 22P04", err)
+	}
+	fieldCountOnly := binary.BigEndian.AppendUint16(slices.Clone(nRowsNoTrailer), 2)
+	if _, err := decode(fieldCountOnly, 0); pgproto.SQLStateOr(err, "") != pgproto.SQLStateBadCopyFileFormat {
+		t.Fatalf("mid-tuple EOF (fieldCount only): got err=%v, want SQLSTATE 22P04", err)
+	}
+	shortFieldLen := append(slices.Clone(fieldCountOnly), 0x00, 0x00)
+	if _, err := decode(shortFieldLen, 0); pgproto.SQLStateOr(err, "") != pgproto.SQLStateBadCopyFileFormat {
+		t.Fatalf("mid-tuple EOF (partial field len): got err=%v, want SQLSTATE 22P04", err)
+	}
+
+	// Invalid non-(-1) negative field count must fail with 22P04.
+	for _, badCount := range []int16{-2, -100, math.MinInt16} {
+		bad := binary.BigEndian.AppendUint16(slices.Clone(nRowsNoTrailer), uint16(badCount))
+		if _, err := decode(bad, 0); pgproto.SQLStateOr(err, "") != pgproto.SQLStateBadCopyFileFormat {
+			t.Fatalf("invalid fieldCount %d: got err=%v, want SQLSTATE 22P04", badCount, err)
+		}
+	}
+
+	// Trailing data after explicit 0xffff trailer must still fail with 22P04.
+	afterTrailer := append(slices.Clone(nRowsWithTrailer), 0x00, 0x00)
+	if _, err := decode(afterTrailer, 0); pgproto.SQLStateOr(err, "") != pgproto.SQLStateBadCopyFileFormat {
+		t.Fatalf("data after explicit trailer: got err=%v, want SQLSTATE 22P04", err)
+	}
+
+	// Direct ParseBinaryTrailer unit checks.
+	if err := ParseBinaryTrailer(nil, true, false); err != nil {
+		t.Fatalf("ParseBinaryTrailer(nil, true, false): %v", err)
+	}
+	if err := ParseBinaryTrailer(nil, true, true); err != nil {
+		t.Fatalf("ParseBinaryTrailer(nil, true, true): %v", err)
+	}
+	if err := ParseBinaryTrailer([]byte{0xff}, true, false); pgproto.SQLStateOr(err, "") != pgproto.SQLStateBadCopyFileFormat {
+		t.Fatalf("ParseBinaryTrailer(1 byte, true, false): got err=%v, want 22P04", err)
+	}
+	if err := ParseBinaryTrailer([]byte{0xff}, true, true); pgproto.SQLStateOr(err, "") != pgproto.SQLStateBadCopyFileFormat {
+		t.Fatalf("ParseBinaryTrailer(1 byte, true, true): got err=%v, want 22P04", err)
+	}
+	if err := ParseBinaryTrailer(nil, false, false); pgproto.SQLStateOr(err, "") != pgproto.SQLStateBadCopyFileFormat {
+		t.Fatalf("ParseBinaryTrailer(nil, false, false): got err=%v, want 22P04", err)
+	}
+}
